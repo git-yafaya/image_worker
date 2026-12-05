@@ -7,7 +7,7 @@ export function renderAdminHtml(): string {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>图床管理后台</title>
+  <title>图床管理</title>
   <style>${ADMIN_STYLES}</style>
 </head>
 <body>
@@ -15,24 +15,47 @@ export function renderAdminHtml(): string {
   <section id="auth-view" class="auth-wrap hidden">
     <div class="auth-card">
       <div class="auth-logo" aria-hidden="true">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="11" width="18" height="11" rx="2" />
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="3" />
           <path d="M7 11V7a5 5 0 0 1 10 0v4" />
         </svg>
       </div>
-      <h1>图床管理登录</h1>
-      <p class="subtitle">请输入管理密钥以浏览、上传和管理 R2 图库中的图片。</p>
+      <h1>登录图床后台</h1>
+      <p class="subtitle">输入管理密钥以管理 R2 私有桶中的图片。</p>
       <div id="auth-error" class="alert alert-error hidden"></div>
       <form id="login-form">
         <div class="field">
           <label for="login-key">管理密钥</label>
-          <input id="login-key" class="input" type="password" autocomplete="current-password" placeholder="请输入管理密钥" required />
+          <div class="input-password-wrap">
+            <input id="login-key" class="input" type="password" autocomplete="current-password" placeholder="请输入管理密钥" required />
+            <button id="btn-toggle-login-eye" class="eye-btn" type="button" aria-label="显示或隐藏密钥">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </button>
+          </div>
         </div>
-        <button id="login-submit" class="btn btn-primary btn-full" type="submit">登录后台</button>
+        <button id="login-submit" class="btn btn-ink btn-full" type="submit">进入图库</button>
       </form>
-      <p class="auth-tip">提示：首次使用请填写 Cloudflare Worker 后台配置的 <code>ADMIN</code> Secret。如忘记已修改的密钥，在 Cloudflare 后台更新 <code>ADMIN</code> 即可立即恢复。</p>
+      <p class="auth-tip">首次使用请填写 Cloudflare Worker 后台设置的 <code>ADMIN</code> Secret；若忘记自定义密钥，更新 <code>ADMIN</code> 即可立即恢复。</p>
     </div>
   </section>
+
+  <!-- Global Drag Overlay -->
+  <div id="global-drag-overlay" class="drag-overlay hidden">
+    <div class="drag-overlay-box">
+      <div class="dropzone-icon" style="margin:0 auto;width:54px;height:54px;border-radius:16px">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="17 8 12 3 7 8" />
+          <line x1="12" y1="3" x2="12" y2="15" />
+        </svg>
+      </div>
+      <h3>松开鼠标即可上传图片</h3>
+      <p>默认保留原文件名，遇到同名文件会自动提示而不覆盖。</p>
+    </div>
+  </div>
 
   <!-- Admin App View -->
   <div id="app-view" class="hidden">
@@ -40,62 +63,125 @@ export function renderAdminHtml(): string {
       <div class="topbar-inner">
         <div class="brand">
           <div class="brand-badge" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="3" width="18" height="18" rx="3" />
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="4" />
               <circle cx="8.5" cy="8.5" r="1.5" />
-              <path d="M21 15l-5-5L5 21" />
+              <path d="M21 15l-4.5-4.5a2 2 0 0 0-2.83 0L6 18.2" />
             </svg>
           </div>
           <span>图床管理</span>
+          <span class="brand-sub">R2 私有桶</span>
         </div>
         <div class="topbar-actions">
-          <button id="btn-open-key-modal" class="btn btn-secondary" type="button">修改密钥</button>
-          <button id="btn-logout" class="btn btn-secondary" type="button">退出登录</button>
+          <button id="btn-top-upload" class="btn btn-primary" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            <span>上传图片</span>
+          </button>
+          <button id="btn-open-key-modal" class="btn btn-secondary" type="button" title="修改管理密钥">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="7.5" cy="15.5" r="4.5" />
+              <path d="m21 2-9.6 9.6" />
+              <path d="m15.5 7.5 3 3L22 7l-3-3" />
+            </svg>
+            <span class="btn-text-hide-sm">修改密钥</span>
+          </button>
+          <button id="btn-logout" class="btn btn-ghost" type="button" title="退出登录">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
+            </svg>
+            <span class="btn-text-hide-sm">退出</span>
+          </button>
         </div>
       </div>
     </header>
 
     <main class="container">
-      <!-- Upload Section -->
-      <section class="upload-card" aria-label="上传图片">
+      <!-- Compact Upload Panel -->
+      <section id="upload-panel" class="upload-panel" aria-label="上传图片">
         <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="点击或拖拽图片到此上传">
-          <p class="dropzone-title">拖拽图片到这里，或点击下方按钮上传</p>
-          <p class="dropzone-desc">支持一次选择多张图片，默认保留原文件名；遇到同名文件会提示，绝不静默覆盖。</p>
-          <div class="upload-controls">
-            <button id="btn-pick-files" class="btn btn-primary" type="button">上传图片</button>
-            <label class="folder-input-wrap" onclick="event.stopPropagation()">
-              <span>存放目录</span>
-              <input id="upload-folder" type="text" placeholder="留空放根目录，如 2026/旅行" />
+          <div class="dropzone-left">
+            <div class="dropzone-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+            </div>
+            <div class="dropzone-text">
+              <p class="dropzone-title">拖拽、点选或直接粘贴（Ctrl/⌘+V）上传图片</p>
+              <p class="dropzone-desc">支持多图批量上传，保留原文件名，同名自动拦截不覆盖。</p>
+            </div>
+          </div>
+          <div class="upload-controls" onclick="event.stopPropagation()">
+            <label class="folder-input-wrap" title="上传目标目录（可留空）">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+              </svg>
+              <input id="upload-folder" type="text" placeholder="存放目录（如 2026/旅行）" />
             </label>
+            <button id="btn-pick-files" class="btn btn-ink" type="button">选择图片</button>
           </div>
           <input id="file-input" class="hidden" type="file" accept="image/*" multiple />
         </div>
 
         <div id="upload-queue" class="upload-queue hidden">
           <div class="upload-queue-header">
-            <span id="upload-queue-summary">上传列表</span>
-            <button id="btn-clear-finished" class="btn btn-secondary btn-sm" type="button">清空已完成</button>
+            <span id="upload-queue-summary">上传任务</span>
+            <button id="btn-clear-finished" class="btn btn-ghost btn-sm" type="button">清空已完成</button>
           </div>
           <div id="upload-queue-list"></div>
         </div>
       </section>
 
-      <!-- Search & Scope Toolbar -->
-      <section class="toolbar-card" aria-label="搜索与筛选">
-        <div class="toolbar-row">
-          <form id="prefix-form" class="search-group">
-            <input id="prefix-input" class="input" type="text" placeholder="按路径前缀查 R2（如：2026/ 或 风景）" />
-            <button class="btn btn-secondary" type="submit">前缀查询</button>
-            <button id="btn-clear-prefix" class="btn btn-secondary hidden" type="button">清除</button>
-          </form>
-          <div class="search-group">
-            <input id="filter-input" class="input" type="search" placeholder="筛选当前已加载图片的文件名…" />
-            <button id="btn-refresh" class="btn btn-secondary" type="button">刷新</button>
+      <!-- Search, Prefix & Folder Chips Toolbar -->
+      <section class="toolbar" aria-label="搜索与筛选">
+        <div class="toolbar-main">
+          <div class="search-bar">
+            <div class="search-box">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+              <input id="filter-input" class="input" type="search" placeholder="筛选当前已加载图片的文件名…" />
+            </div>
+            <form id="prefix-form" class="prefix-form">
+              <div class="search-box" style="flex:1;min-width:0">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+                </svg>
+                <input id="prefix-input" class="input" type="text" placeholder="按 R2 目录前缀查询（如 旅行/）" />
+              </div>
+              <button class="btn btn-secondary" type="submit">查询</button>
+              <button id="btn-clear-prefix" class="btn btn-ghost hidden" type="button">重置</button>
+            </form>
+          </div>
+          <div class="toolbar-right">
+            <div class="segmented" role="group" aria-label="视图密度">
+              <button id="btn-view-normal" class="active" type="button">舒适</button>
+              <button id="btn-view-compact" type="button">紧凑</button>
+            </div>
+            <button id="btn-refresh" class="btn btn-secondary" type="button" title="刷新列表">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+                <path d="M21 3v5h-5" />
+              </svg>
+              <span>刷新</span>
+            </button>
           </div>
         </div>
-        <div class="scope-hint">
-          <span id="scope-text">搜索范围：文件名筛选仅作用于当前已加载的图片；查深层目录请使用「前缀查询」（游标分页，不会扫全桶）。</span>
-          <span id="loaded-count-badge">已加载 0 张</span>
+
+        <div class="toolbar-sub">
+          <div id="folder-chips" class="folder-chips"></div>
+          <div class="scope-meta">
+            <span id="scope-text">当前筛选范围：已加载图片（按 R2 游标分页，不会扫全桶）</span>
+            <strong id="loaded-count-badge" style="color:var(--text-secondary)">0 张</strong>
+          </div>
         </div>
       </section>
 
@@ -104,12 +190,19 @@ export function renderAdminHtml(): string {
         <div id="gallery-error" class="alert alert-error hidden"></div>
         <div id="gallery-grid" class="gallery-grid"></div>
         <div id="empty-state" class="empty-state hidden">
+          <div class="empty-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="4" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <path d="M21 15l-4.5-4.5a2 2 0 0 0-2.83 0L6 18.2" />
+            </svg>
+          </div>
           <h3 id="empty-title">图库里还没有图片</h3>
-          <p id="empty-desc">点击上方的「上传图片」按钮，或者直接把图片拖进来即可开始使用。</p>
+          <p id="empty-desc">点击「上传图片」、拖入文件，或直接 Ctrl/⌘+V 粘贴截图即可上传。</p>
           <button id="btn-empty-upload" class="btn btn-primary" type="button">上传第一张图片</button>
         </div>
         <div class="pagination-bar">
-          <button id="btn-load-more" class="btn btn-secondary hidden" type="button">加载更多</button>
+          <button id="btn-load-more" class="btn btn-secondary hidden" type="button">加载更多图片</button>
           <span id="pagination-info" class="pagination-info"></span>
         </div>
       </section>
@@ -119,8 +212,8 @@ export function renderAdminHtml(): string {
   <!-- Delete Confirmation Modal -->
   <div id="delete-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
     <div class="modal-card">
-      <h2 id="delete-modal-title">确认删除图片</h2>
-      <p class="modal-desc">即将永久删除以下文件（同时清理其缩略图缓存），删除后无法恢复：</p>
+      <h2 id="delete-modal-title">确认删除图片？</h2>
+      <p class="modal-desc">即将永久删除以下文件（同时移除其缩略图缓存），删除后无法恢复：</p>
       <div id="delete-target-key" class="filename-box"></div>
       <div class="modal-actions">
         <button id="btn-cancel-delete" class="btn btn-secondary" type="button">取消</button>
@@ -133,7 +226,7 @@ export function renderAdminHtml(): string {
   <div id="key-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="key-modal-title">
     <div class="modal-card">
       <h2 id="key-modal-title">修改管理密钥</h2>
-      <p class="modal-desc">更换密钥后，所有旧登录会话会立即失效，需要重新登录。如果日后忘记密钥，可在 Cloudflare Worker 后台修改 <code>ADMIN</code> Secret 恢复访问。</p>
+      <p class="modal-desc">更换后所有已登录会话会立即失效，需使用新密钥重新登录。如忘记密钥，在 Cloudflare Worker 后台修改 <code>ADMIN</code> Secret 即可恢复。</p>
       <div id="key-modal-error" class="alert alert-error hidden"></div>
       <form id="change-key-form">
         <div class="field">
@@ -145,7 +238,7 @@ export function renderAdminHtml(): string {
           <input id="new-key-input" class="input" type="password" minlength="8" required />
         </div>
         <div class="field">
-          <label for="confirm-key-input">再次输入新管理密钥</label>
+          <label for="confirm-key-input">确认新管理密钥</label>
           <input id="confirm-key-input" class="input" type="password" minlength="8" required />
         </div>
         <div class="modal-actions">
@@ -159,18 +252,26 @@ export function renderAdminHtml(): string {
   <!-- Lightbox Modal -->
   <div id="lightbox-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card lightbox-card">
-      <div class="lightbox-img-wrap">
+      <div class="lightbox-stage">
         <img id="lightbox-img" alt="" />
+        <button id="lightbox-prev" class="lightbox-nav prev" type="button" aria-label="上一张">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <button id="lightbox-next" class="lightbox-nav next" type="button" aria-label="下一张">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
       </div>
       <div class="lightbox-footer">
-        <div>
-          <div id="lightbox-name" class="card-title"></div>
-          <div id="lightbox-meta" class="upload-item-meta"></div>
+        <div style="min-width:0;flex:1">
+          <div id="lightbox-name" class="lightbox-title"></div>
+          <div id="lightbox-meta" class="lightbox-meta"></div>
         </div>
         <div class="upload-item-actions">
-          <button id="lightbox-copy" class="btn btn-soft btn-sm" type="button">复制直链</button>
-          <a id="lightbox-open" class="btn btn-secondary btn-sm" target="_blank" rel="noopener">打开原图</a>
-          <button id="lightbox-close" class="btn btn-secondary btn-sm" type="button">关闭</button>
+          <button id="lightbox-copy" class="btn btn-primary btn-sm" type="button">复制直链</button>
+          <button id="lightbox-copy-md" class="btn lightbox-btn btn-sm" type="button">复制 Markdown</button>
+          <a id="lightbox-open" class="btn lightbox-btn btn-sm" target="_blank" rel="noopener">打开原图</a>
+          <button id="lightbox-delete" class="btn lightbox-btn btn-sm" type="button" style="color:#fda4af">删除</button>
+          <button id="lightbox-close" class="btn lightbox-btn btn-sm" type="button">关闭</button>
         </div>
       </div>
     </div>
@@ -184,27 +285,39 @@ export function renderAdminHtml(): string {
       const THUMB_MAX_DIM = 480;
       const THUMB_QUALITY = 0.78;
 
+      const ICONS = {
+        copy: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+        check: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+        open: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>',
+        trash: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
+      };
+
       const state = {
         items: [],
+        visibleItems: [],
         cursor: null,
         hasMore: false,
         prefix: '',
         filterText: '',
+        compact: false,
         loading: false,
         deleteTarget: null,
-        lightboxItem: null,
+        lightboxIndex: -1,
         uploads: [],
       };
 
-      // DOM refs
       const authView = document.getElementById('auth-view');
       const appView = document.getElementById('app-view');
       const authError = document.getElementById('auth-error');
       const loginForm = document.getElementById('login-form');
       const loginKeyInput = document.getElementById('login-key');
       const loginSubmit = document.getElementById('login-submit');
+      const btnToggleLoginEye = document.getElementById('btn-toggle-login-eye');
 
+      const globalDragOverlay = document.getElementById('global-drag-overlay');
+      const uploadPanel = document.getElementById('upload-panel');
       const dropzone = document.getElementById('dropzone');
+      const btnTopUpload = document.getElementById('btn-top-upload');
       const btnPickFiles = document.getElementById('btn-pick-files');
       const btnEmptyUpload = document.getElementById('btn-empty-upload');
       const fileInput = document.getElementById('file-input');
@@ -219,6 +332,9 @@ export function renderAdminHtml(): string {
       const btnClearPrefix = document.getElementById('btn-clear-prefix');
       const filterInput = document.getElementById('filter-input');
       const btnRefresh = document.getElementById('btn-refresh');
+      const btnViewNormal = document.getElementById('btn-view-normal');
+      const btnViewCompact = document.getElementById('btn-view-compact');
+      const folderChipsEl = document.getElementById('folder-chips');
       const scopeText = document.getElementById('scope-text');
       const loadedCountBadge = document.getElementById('loaded-count-badge');
 
@@ -251,8 +367,12 @@ export function renderAdminHtml(): string {
       const lightboxName = document.getElementById('lightbox-name');
       const lightboxMeta = document.getElementById('lightbox-meta');
       const lightboxCopy = document.getElementById('lightbox-copy');
+      const lightboxCopyMd = document.getElementById('lightbox-copy-md');
       const lightboxOpen = document.getElementById('lightbox-open');
+      const lightboxDelete = document.getElementById('lightbox-delete');
       const lightboxClose = document.getElementById('lightbox-close');
+      const lightboxPrev = document.getElementById('lightbox-prev');
+      const lightboxNext = document.getElementById('lightbox-next');
       const toastContainer = document.getElementById('toast-container');
 
       function showToast(message, type) {
@@ -260,9 +380,7 @@ export function renderAdminHtml(): string {
         el.className = 'toast' + (type ? ' toast-' + type : '');
         el.textContent = message;
         toastContainer.appendChild(el);
-        setTimeout(() => {
-          el.remove();
-        }, 2800);
+        setTimeout(() => el.remove(), 2600);
       }
 
       function formatBytes(bytes) {
@@ -281,18 +399,23 @@ export function renderAdminHtml(): string {
         }
       }
 
+      function splitFolderAndName(key) {
+        const idx = key.lastIndexOf('/');
+        if (idx === -1) return { folder: '', name: key };
+        return { folder: key.slice(0, idx), name: key.slice(idx + 1) };
+      }
+
       function toFullUrl(relativeUrl) {
         return new URL(relativeUrl, window.location.origin).href;
       }
 
-      async function copyDirectUrl(relativeUrl) {
-        const full = toFullUrl(relativeUrl);
+      async function copyText(text, successMsg, triggerBtn) {
         try {
           if (navigator.clipboard && window.isSecureContext) {
-            await navigator.clipboard.writeText(full);
+            await navigator.clipboard.writeText(text);
           } else {
             const ta = document.createElement('textarea');
-            ta.value = full;
+            ta.value = text;
             ta.style.position = 'fixed';
             ta.style.opacity = '0';
             document.body.appendChild(ta);
@@ -300,10 +423,30 @@ export function renderAdminHtml(): string {
             document.execCommand('copy');
             ta.remove();
           }
-          showToast('已复制直链', 'success');
+          showToast(successMsg || '已复制', 'success');
+          if (triggerBtn) {
+            const prevHtml = triggerBtn.innerHTML;
+            const prevClass = triggerBtn.className;
+            triggerBtn.className = prevClass.replace('btn-soft', 'btn-success-soft');
+            triggerBtn.innerHTML = ICONS.check + '<span>已复制</span>';
+            setTimeout(() => {
+              triggerBtn.innerHTML = prevHtml;
+              triggerBtn.className = prevClass;
+            }, 1300);
+          }
         } catch {
           showToast('复制失败，请手动打开原图复制地址栏', 'error');
         }
+      }
+
+      function copyDirectUrl(item, triggerBtn) {
+        return copyText(toFullUrl(item.url), '已复制直链', triggerBtn);
+      }
+
+      function copyMarkdown(item) {
+        const full = toFullUrl(item.url);
+        const alt = item.name.replace(/[\\[\\]]/g, '');
+        return copyText('![' + alt + '](' + full + ')', '已复制 Markdown 链接');
       }
 
       function showAuth(errorMsg) {
@@ -332,7 +475,7 @@ export function renderAdminHtml(): string {
         return res;
       }
 
-      // Browser-side thumbnail generator (WebP with JPEG fallback)
+      // Browser-side thumbnail generator
       async function generateThumbnailBlob(blob) {
         if (!blob || blob.type === 'image/svg+xml' || blob.size <= 48 * 1024) {
           return null;
@@ -382,16 +525,12 @@ export function renderAdminHtml(): string {
         } catch {
           return null;
         } finally {
-          if (source && typeof source.close === 'function') {
-            source.close();
-          }
-          if (objectUrl) {
-            URL.revokeObjectURL(objectUrl);
-          }
+          if (source && typeof source.close === 'function') source.close();
+          if (objectUrl) URL.revokeObjectURL(objectUrl);
         }
       }
 
-      // Lazy thumbnail loader + bounded backfill queue (max 2 concurrent)
+      // Lazy thumbnail loader + bounded backfill queue
       const backfillQueue = [];
       let activeBackfills = 0;
       const inFlightKeys = new Set();
@@ -417,7 +556,7 @@ export function renderAdminHtml(): string {
 
       async function runBackfill({ item, imgEl, skeletonEl, badgeEl }) {
         try {
-          badgeEl.textContent = '首次生成缩略图…';
+          badgeEl.textContent = '生成缩略图…';
           badgeEl.classList.remove('hidden');
 
           const origRes = await fetch(item.url, { credentials: 'same-origin' });
@@ -426,7 +565,6 @@ export function renderAdminHtml(): string {
           const thumbBlob = await generateThumbnailBlob(origBlob);
 
           if (thumbBlob && thumbBlob.size > 0 && thumbBlob.size < origBlob.size) {
-            // Display locally immediately
             const localUrl = URL.createObjectURL(thumbBlob);
             imgEl.onload = () => {
               imgEl.classList.add('loaded');
@@ -436,14 +574,12 @@ export function renderAdminHtml(): string {
             };
             imgEl.src = localUrl;
 
-            // Persist tiny thumbnail to R2 for all future loads
             await apiFetch('/api/admin/thumb?key=' + encodeURIComponent(item.key), {
               method: 'PUT',
               headers: { 'Content-Type': thumbBlob.type || 'image/webp' },
               body: thumbBlob,
             });
           } else {
-            // Fallback for non-decodable or already tiny image
             const fallbackUrl = URL.createObjectURL(origBlob);
             imgEl.onload = () => {
               imgEl.classList.add('loaded');
@@ -455,7 +591,7 @@ export function renderAdminHtml(): string {
           }
         } catch {
           skeletonEl.classList.add('hidden');
-          badgeEl.textContent = '预览不可用';
+          badgeEl.textContent = '预览失败';
           badgeEl.classList.remove('hidden');
         }
       }
@@ -472,13 +608,15 @@ export function renderAdminHtml(): string {
               const key = box.dataset.key;
               const item = state.items.find((x) => x.key === key);
               if (!item) continue;
-              const imgEl = box.querySelector('img');
-              const skeletonEl = box.querySelector('.thumb-skeleton');
-              const badgeEl = box.querySelector('.thumb-badge');
-              loadCardThumb(item, imgEl, skeletonEl, badgeEl);
+              loadCardThumb(
+                item,
+                box.querySelector('img'),
+                box.querySelector('.thumb-skeleton'),
+                box.querySelector('.thumb-badge')
+              );
             }
           },
-          { rootMargin: '160px 0px' }
+          { rootMargin: '180px 0px' }
         );
         return thumbObserver;
       }
@@ -490,27 +628,61 @@ export function renderAdminHtml(): string {
           badgeEl.classList.add('hidden');
         };
         imgEl.onerror = () => {
-          // 404 means no cached thumbnail yet (existing R2 image first view) -> generate & cache
           imgEl.onerror = null;
           enqueueBackfill(item, imgEl, skeletonEl, badgeEl);
         };
         imgEl.src = item.thumbUrl;
       }
 
+      function renderFolderChips() {
+        const topDirs = new Set();
+        for (const item of state.items) {
+          const idx = item.key.indexOf('/');
+          if (idx > 0) topDirs.add(item.key.slice(0, idx) + '/');
+        }
+        if (state.prefix && state.prefix.endsWith('/')) {
+          topDirs.add(state.prefix);
+        }
+
+        folderChipsEl.innerHTML = '';
+        const allChip = document.createElement('button');
+        allChip.type = 'button';
+        allChip.className = 'chip' + (!state.prefix ? ' active' : '');
+        allChip.textContent = '全部图片';
+        allChip.addEventListener('click', () => {
+          if (!state.prefix) return;
+          state.prefix = '';
+          prefixInput.value = '';
+          loadImages(true);
+        });
+        folderChipsEl.appendChild(allChip);
+
+        for (const dir of Array.from(topDirs).sort().slice(0, 12)) {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'chip' + (state.prefix === dir ? ' active' : '');
+          chip.textContent = dir.replace(/\\/+$/, '');
+          chip.addEventListener('click', () => {
+            state.prefix = dir;
+            prefixInput.value = dir;
+            loadImages(true);
+          });
+          folderChipsEl.appendChild(chip);
+        }
+      }
+
       function updateScopeHint(filteredCount) {
         const total = state.items.length;
         loadedCountBadge.textContent =
           state.filterText.trim()
-            ? '筛选命中 ' + filteredCount + ' / 已加载 ' + total + ' 张'
+            ? '命中 ' + filteredCount + ' / 已加载 ' + total + ' 张'
             : '已加载 ' + total + ' 张';
 
         if (state.prefix) {
-          scopeText.textContent =
-            '当前 R2 前缀：「' + state.prefix + '」· 文件名筛选仅作用于当前已加载的 ' + total + ' 张图片。';
+          scopeText.textContent = 'R2 前缀「' + state.prefix + '」· 文件名筛选仅作用于当前已加载项';
           btnClearPrefix.classList.remove('hidden');
         } else {
-          scopeText.textContent =
-            '搜索范围：文件名筛选仅作用于当前已加载的 ' + total + ' 张图片；查深层目录请使用「前缀查询」（游标分页，不会扫全桶）。';
+          scopeText.textContent = '文件名筛选仅作用于当前已加载项；查深层目录请用 R2 前缀查询（游标分页，不扫全桶）';
           btnClearPrefix.classList.add('hidden');
         }
       }
@@ -522,7 +694,7 @@ export function renderAdminHtml(): string {
           card.className = 'img-card';
           card.innerHTML =
             '<div class="thumb-box"><div class="thumb-skeleton"></div></div>' +
-            '<div class="card-body"><div class="card-title" style="color:transparent;background:#eef1f5;border-radius:6px">loading</div></div>';
+            '<div class="card-body"><div class="card-title" style="color:transparent;background:#eef2f6;border-radius:6px;width:72%">loading</div><div class="card-meta" style="color:transparent;background:#f1f5f9;border-radius:6px;width:45%">0 KB</div></div>';
           galleryGrid.appendChild(card);
         }
       }
@@ -533,25 +705,29 @@ export function renderAdminHtml(): string {
           ? state.items.filter((item) => item.key.toLowerCase().includes(q))
           : state.items;
 
+        state.visibleItems = visible;
+        renderFolderChips();
         updateScopeHint(visible.length);
+        galleryGrid.className = 'gallery-grid' + (state.compact ? ' compact' : '');
         galleryGrid.innerHTML = '';
 
         if (visible.length === 0) {
           emptyState.classList.remove('hidden');
           if (state.items.length === 0 && !state.prefix) {
             emptyTitle.textContent = '图库里还没有图片';
-            emptyDesc.textContent = '点击上方的「上传图片」按钮，或者直接把图片拖进来即可开始使用。';
+            emptyDesc.textContent = '点击「上传图片」、拖入文件，或直接 Ctrl/⌘+V 粘贴截图即可开始使用。';
             btnEmptyUpload.classList.remove('hidden');
           } else {
             emptyTitle.textContent = '没有找到匹配的图片';
-            emptyDesc.textContent = '可以清空筛选词或更换路径前缀，也可以点击下方加载更多。';
+            emptyDesc.textContent = '可以清空筛选关键词、切换目录，或点击下方加载更多。';
             btnEmptyUpload.classList.add('hidden');
           }
         } else {
           emptyState.classList.add('hidden');
           const observer = getThumbObserver();
 
-          for (const item of visible) {
+          visible.forEach((item, index) => {
+            const { folder, name } = splitFolderAndName(item.key);
             const card = document.createElement('article');
             card.className = 'img-card';
             card.dataset.key = item.key;
@@ -559,8 +735,8 @@ export function renderAdminHtml(): string {
             const thumbBox = document.createElement('div');
             thumbBox.className = 'thumb-box';
             thumbBox.dataset.key = item.key;
-            thumbBox.title = '点击查看原图预览';
-            thumbBox.addEventListener('click', () => openLightbox(item));
+            thumbBox.title = '点击预览原图';
+            thumbBox.addEventListener('click', () => openLightbox(index));
 
             const skeleton = document.createElement('div');
             skeleton.className = 'thumb-skeleton';
@@ -571,14 +747,24 @@ export function renderAdminHtml(): string {
             badge.className = 'thumb-badge hidden';
 
             thumbBox.append(skeleton, img, badge);
+            if (folder) {
+              const pill = document.createElement('span');
+              pill.className = 'thumb-folder-pill';
+              pill.textContent = folder;
+              pill.title = folder;
+              thumbBox.appendChild(pill);
+            }
             observer.observe(thumbBox);
 
             const body = document.createElement('div');
             body.className = 'card-body';
 
+            const header = document.createElement('div');
+            header.className = 'card-header';
+
             const title = document.createElement('div');
             title.className = 'card-title';
-            title.textContent = item.key;
+            title.textContent = name;
             title.title = item.key;
 
             const meta = document.createElement('div');
@@ -587,33 +773,46 @@ export function renderAdminHtml(): string {
               '<span>' + formatBytes(item.size) + '</span>' +
               '<span>' + formatDate(item.uploaded) + '</span>';
 
+            header.append(title, meta);
+
             const actions = document.createElement('div');
             actions.className = 'card-actions';
 
             const copyBtn = document.createElement('button');
             copyBtn.type = 'button';
-            copyBtn.className = 'btn btn-soft btn-sm';
-            copyBtn.textContent = '复制直链';
-            copyBtn.addEventListener('click', () => copyDirectUrl(item.url));
+            copyBtn.className = 'btn btn-soft btn-copy-main';
+            copyBtn.innerHTML = ICONS.copy + '<span>复制直链</span>';
+            copyBtn.addEventListener('click', () => copyDirectUrl(item, copyBtn));
+
+            const mdBtn = document.createElement('button');
+            mdBtn.type = 'button';
+            mdBtn.className = 'icon-action md-btn';
+            mdBtn.textContent = 'MD';
+            mdBtn.title = '复制 Markdown 图片语法';
+            mdBtn.addEventListener('click', () => copyMarkdown(item));
 
             const openBtn = document.createElement('a');
-            openBtn.className = 'btn btn-secondary btn-sm';
-            openBtn.textContent = '打开原图';
+            openBtn.className = 'icon-action';
+            openBtn.innerHTML = ICONS.open;
+            openBtn.title = '新标签打开原图';
+            openBtn.setAttribute('aria-label', '打开原图');
             openBtn.href = item.url;
             openBtn.target = '_blank';
             openBtn.rel = 'noopener';
 
             const delBtn = document.createElement('button');
             delBtn.type = 'button';
-            delBtn.className = 'btn btn-danger-ghost btn-sm btn-delete-card';
-            delBtn.textContent = '删除';
+            delBtn.className = 'icon-action danger';
+            delBtn.innerHTML = ICONS.trash;
+            delBtn.title = '删除图片';
+            delBtn.setAttribute('aria-label', '删除图片');
             delBtn.addEventListener('click', () => openDeleteModal(item));
 
-            actions.append(copyBtn, openBtn, delBtn);
-            body.append(title, meta, actions);
+            actions.append(copyBtn, mdBtn, openBtn, delBtn);
+            body.append(header, actions);
             card.append(thumbBox, body);
             galleryGrid.appendChild(card);
-          }
+          });
         }
 
         if (state.hasMore) {
@@ -634,7 +833,7 @@ export function renderAdminHtml(): string {
           state.items = [];
           state.cursor = null;
           state.hasMore = false;
-          renderSkeletons(6);
+          renderSkeletons(8);
           emptyState.classList.add('hidden');
           btnLoadMore.classList.add('hidden');
         } else {
@@ -664,11 +863,11 @@ export function renderAdminHtml(): string {
         } finally {
           state.loading = false;
           btnLoadMore.disabled = false;
-          btnLoadMore.textContent = '加载更多';
+          btnLoadMore.textContent = '加载更多图片';
         }
       }
 
-      // Upload Queue Handling
+      // Upload Queue
       function suggestRenamedPath(path) {
         const dotIdx = path.lastIndexOf('.');
         const slashIdx = path.lastIndexOf('/');
@@ -686,8 +885,7 @@ export function renderAdminHtml(): string {
         }
         uploadQueueWrap.classList.remove('hidden');
         const doneCount = state.uploads.filter((u) => u.status === 'success').length;
-        uploadQueueSummary.textContent =
-          '上传任务（已完成 ' + doneCount + ' / ' + state.uploads.length + '）';
+        uploadQueueSummary.textContent = '上传任务（已完成 ' + doneCount + ' / ' + state.uploads.length + '）';
         uploadQueueList.innerHTML = '';
 
         for (const task of state.uploads) {
@@ -697,14 +895,17 @@ export function renderAdminHtml(): string {
           const top = document.createElement('div');
           top.className = 'upload-item-top';
 
-          const nameWrap = document.createElement('div');
+          const info = document.createElement('div');
+          info.className = 'upload-item-info';
+          const textWrap = document.createElement('div');
           const nameEl = document.createElement('div');
           nameEl.className = 'upload-item-name';
           nameEl.textContent = task.targetPath;
           const metaEl = document.createElement('div');
           metaEl.className = 'upload-item-meta';
           metaEl.textContent = formatBytes(task.file.size) + (task.note ? ' · ' + task.note : '');
-          nameWrap.append(nameEl, metaEl);
+          textWrap.append(nameEl, metaEl);
+          info.appendChild(textWrap);
 
           const statusEl = document.createElement('span');
           statusEl.className = 'upload-status status-' + task.status;
@@ -713,7 +914,7 @@ export function renderAdminHtml(): string {
           else if (task.status === 'conflict') statusEl.textContent = '同名冲突（未覆盖）';
           else statusEl.textContent = '上传失败';
 
-          top.append(nameWrap, statusEl);
+          top.append(info, statusEl);
           el.appendChild(top);
 
           if (task.status === 'uploading') {
@@ -733,17 +934,23 @@ export function renderAdminHtml(): string {
             const copyBtn = document.createElement('button');
             copyBtn.type = 'button';
             copyBtn.className = 'btn btn-soft btn-sm';
-            copyBtn.textContent = '复制直链';
-            copyBtn.addEventListener('click', () => copyDirectUrl(task.item.url));
+            copyBtn.innerHTML = ICONS.copy + '<span>复制直链</span>';
+            copyBtn.addEventListener('click', () => copyDirectUrl(task.item, copyBtn));
+
+            const mdBtn = document.createElement('button');
+            mdBtn.type = 'button';
+            mdBtn.className = 'btn btn-secondary btn-sm';
+            mdBtn.textContent = '复制 Markdown';
+            mdBtn.addEventListener('click', () => copyMarkdown(task.item));
 
             const openBtn = document.createElement('a');
-            openBtn.className = 'btn btn-secondary btn-sm';
+            openBtn.className = 'btn btn-ghost btn-sm';
             openBtn.textContent = '打开原图';
             openBtn.href = task.item.url;
             openBtn.target = '_blank';
             openBtn.rel = 'noopener';
 
-            actions.append(copyBtn, openBtn);
+            actions.append(copyBtn, mdBtn, openBtn);
             el.appendChild(actions);
           }
 
@@ -829,9 +1036,7 @@ export function renderAdminHtml(): string {
 
           xhr.onload = () => {
             let data = {};
-            try {
-              data = JSON.parse(xhr.responseText || '{}');
-            } catch {}
+            try { data = JSON.parse(xhr.responseText || '{}'); } catch {}
 
             if (xhr.status === 401) {
               showAuth('登录状态已失效，请重新输入管理密钥。');
@@ -843,8 +1048,7 @@ export function renderAdminHtml(): string {
               task.status = 'success';
               task.progress = 100;
               task.item = data.item;
-              task.note = data.thumbReady ? '已同时生成缩略图' : '已上传';
-              // Prepend to gallery if matches current prefix
+              task.note = data.thumbReady ? '已生成缩略图' : '已上传';
               if (!state.prefix || data.item.key.startsWith(state.prefix)) {
                 state.items = [data.item].concat(state.items.filter((x) => x.key !== data.item.key));
                 renderGallery();
@@ -875,7 +1079,7 @@ export function renderAdminHtml(): string {
       }
 
       function handleFilesSelected(fileList) {
-        const files = Array.from(fileList || []);
+        const files = Array.from(fileList || []).filter((f) => f && f.size > 0);
         if (files.length === 0) return;
 
         const folder = uploadFolderInput.value
@@ -883,21 +1087,23 @@ export function renderAdminHtml(): string {
           .replace(/\\\\/g, '/')
           .replace(/^\\/+|\\/+$/g, '');
 
-        const newTasks = files.map((file) => ({
-          id: Math.random().toString(36).slice(2),
-          file,
-          targetPath: folder ? folder + '/' + file.name : file.name,
-          status: 'uploading',
-          progress: 0,
-          stage: '等待上传…',
-          note: '',
-          item: null,
-        }));
+        const newTasks = files.map((file) => {
+          const safeName = file.name || ('clipboard-' + Date.now() + '.png');
+          return {
+            id: Math.random().toString(36).slice(2),
+            file,
+            targetPath: folder ? folder + '/' + safeName : safeName,
+            status: 'uploading',
+            progress: 0,
+            stage: '等待上传…',
+            note: '',
+            item: null,
+          };
+        });
 
         state.uploads = newTasks.concat(state.uploads);
         renderUploadQueue();
 
-        // Upload sequentially or 2 at a time
         (async () => {
           for (const task of newTasks) {
             await startSingleUpload(task);
@@ -917,23 +1123,46 @@ export function renderAdminHtml(): string {
         deleteModal.classList.add('hidden');
       }
 
-      function openLightbox(item) {
-        state.lightboxItem = item;
+      function renderLightbox() {
+        const item = state.visibleItems[state.lightboxIndex];
+        if (!item) {
+          closeLightbox();
+          return;
+        }
         lightboxImg.src = item.url;
         lightboxImg.alt = item.key;
         lightboxName.textContent = item.key;
-        lightboxMeta.textContent = formatBytes(item.size) + ' · ' + formatDate(item.uploaded);
+        lightboxMeta.textContent =
+          formatBytes(item.size) +
+          ' · ' +
+          formatDate(item.uploaded) +
+          ' · ' +
+          (state.lightboxIndex + 1) +
+          ' / ' +
+          state.visibleItems.length;
         lightboxOpen.href = item.url;
+        lightboxPrev.classList.toggle('hidden', state.lightboxIndex <= 0);
+        lightboxNext.classList.toggle('hidden', state.lightboxIndex >= state.visibleItems.length - 1);
+      }
+
+      function openLightbox(index) {
+        state.lightboxIndex = index;
+        renderLightbox();
         lightboxModal.classList.remove('hidden');
       }
 
       function closeLightbox() {
-        state.lightboxItem = null;
+        state.lightboxIndex = -1;
         lightboxImg.src = '';
         lightboxModal.classList.add('hidden');
       }
 
-      // Event bindings
+      // Events
+      btnToggleLoginEye.addEventListener('click', () => {
+        const isPwd = loginKeyInput.type === 'password';
+        loginKeyInput.type = isPwd ? 'text' : 'password';
+      });
+
       loginForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         authError.classList.add('hidden');
@@ -953,6 +1182,7 @@ export function renderAdminHtml(): string {
             return;
           }
           loginKeyInput.value = '';
+          loginKeyInput.type = 'password';
           showApp();
           loadImages(true);
         } catch {
@@ -960,7 +1190,7 @@ export function renderAdminHtml(): string {
           authError.classList.remove('hidden');
         } finally {
           loginSubmit.disabled = false;
-          loginSubmit.textContent = '登录后台';
+          loginSubmit.textContent = '进入图库';
         }
       });
 
@@ -973,11 +1203,11 @@ export function renderAdminHtml(): string {
         showToast('已退出登录');
       });
 
+      btnTopUpload.addEventListener('click', () => fileInput.click());
       btnPickFiles.addEventListener('click', (e) => {
         e.stopPropagation();
         fileInput.click();
       });
-
       btnEmptyUpload.addEventListener('click', () => fileInput.click());
 
       dropzone.addEventListener('click', () => fileInput.click());
@@ -988,16 +1218,59 @@ export function renderAdminHtml(): string {
         }
       });
 
-      dropzone.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        dropzone.classList.add('dragover');
+      // Global drag-and-drop anywhere on the page when logged in
+      let dragDepth = 0;
+      window.addEventListener('dragenter', (e) => {
+        if (appView.classList.contains('hidden')) return;
+        if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes('Files')) return;
+        dragDepth++;
+        globalDragOverlay.classList.remove('hidden');
+        uploadPanel.classList.add('dragover');
       });
-      dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
-      dropzone.addEventListener('drop', (e) => {
+      window.addEventListener('dragover', (e) => {
+        if (appView.classList.contains('hidden')) return;
+        if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) {
+          e.preventDefault();
+        }
+      });
+      window.addEventListener('dragleave', () => {
+        if (dragDepth > 0) dragDepth--;
+        if (dragDepth === 0) {
+          globalDragOverlay.classList.add('hidden');
+          uploadPanel.classList.remove('dragover');
+        }
+      });
+      window.addEventListener('drop', (e) => {
+        if (appView.classList.contains('hidden')) return;
         e.preventDefault();
-        dropzone.classList.remove('dragover');
-        if (e.dataTransfer && e.dataTransfer.files) {
+        dragDepth = 0;
+        globalDragOverlay.classList.add('hidden');
+        uploadPanel.classList.remove('dragover');
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
           handleFilesSelected(e.dataTransfer.files);
+        }
+      });
+
+      // Paste screenshot upload (Ctrl/Cmd + V)
+      window.addEventListener('paste', (e) => {
+        if (appView.classList.contains('hidden')) return;
+        const activeTag = document.activeElement && document.activeElement.tagName;
+        if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
+        const items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+        const pastedFiles = [];
+        for (const item of items) {
+          if (item.kind === 'file' && item.type.startsWith('image/')) {
+            const f = item.getAsFile();
+            if (f) {
+              const ext = (f.type.split('/')[1] || 'png').replace('jpeg', 'jpg');
+              const named = new File([f], 'paste-' + Date.now() + '.' + ext, { type: f.type });
+              pastedFiles.push(named);
+            }
+          }
+        }
+        if (pastedFiles.length > 0) {
+          handleFilesSelected(pastedFiles);
         }
       });
 
@@ -1030,6 +1303,20 @@ export function renderAdminHtml(): string {
         renderGallery();
       });
 
+      btnViewNormal.addEventListener('click', () => {
+        state.compact = false;
+        btnViewNormal.classList.add('active');
+        btnViewCompact.classList.remove('active');
+        galleryGrid.classList.remove('compact');
+      });
+
+      btnViewCompact.addEventListener('click', () => {
+        state.compact = true;
+        btnViewCompact.classList.add('active');
+        btnViewNormal.classList.remove('active');
+        galleryGrid.classList.add('compact');
+      });
+
       btnRefresh.addEventListener('click', () => loadImages(true));
       btnLoadMore.addEventListener('click', () => loadImages(false));
 
@@ -1052,6 +1339,7 @@ export function renderAdminHtml(): string {
           if (!res.ok) throw new Error(data.error || '删除失败');
           state.items = state.items.filter((x) => x.key !== target.key);
           closeDeleteModal();
+          if (state.lightboxIndex !== -1) closeLightbox();
           renderGallery();
           showToast('已删除：' + target.key, 'success');
         } catch (err) {
@@ -1117,7 +1405,28 @@ export function renderAdminHtml(): string {
       });
 
       lightboxCopy.addEventListener('click', () => {
-        if (state.lightboxItem) copyDirectUrl(state.lightboxItem.url);
+        const item = state.visibleItems[state.lightboxIndex];
+        if (item) copyDirectUrl(item, lightboxCopy);
+      });
+      lightboxCopyMd.addEventListener('click', () => {
+        const item = state.visibleItems[state.lightboxIndex];
+        if (item) copyMarkdown(item);
+      });
+      lightboxDelete.addEventListener('click', () => {
+        const item = state.visibleItems[state.lightboxIndex];
+        if (item) openDeleteModal(item);
+      });
+      lightboxPrev.addEventListener('click', () => {
+        if (state.lightboxIndex > 0) {
+          state.lightboxIndex--;
+          renderLightbox();
+        }
+      });
+      lightboxNext.addEventListener('click', () => {
+        if (state.lightboxIndex < state.visibleItems.length - 1) {
+          state.lightboxIndex++;
+          renderLightbox();
+        }
       });
       lightboxClose.addEventListener('click', closeLightbox);
       lightboxModal.addEventListener('click', (e) => {
@@ -1129,10 +1438,17 @@ export function renderAdminHtml(): string {
           closeDeleteModal();
           keyModal.classList.add('hidden');
           closeLightbox();
+        } else if (state.lightboxIndex !== -1) {
+          if (e.key === 'ArrowLeft' && state.lightboxIndex > 0) {
+            state.lightboxIndex--;
+            renderLightbox();
+          } else if (e.key === 'ArrowRight' && state.lightboxIndex < state.visibleItems.length - 1) {
+            state.lightboxIndex++;
+            renderLightbox();
+          }
         }
       });
 
-      // Boot: check server-side session
       (async function init() {
         try {
           const res = await fetch('/api/admin/session', { credentials: 'same-origin' });
