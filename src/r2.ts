@@ -1,8 +1,8 @@
 import type { ImageListItem } from './types';
 
 export const INTERNAL_PREFIX = '.image-worker/';
-// '/' is ASCII 47, '0' is ASCII 48, so '.image-worker0' jumps strictly past all '.image-worker/*' keys.
-export const INTERNAL_JUMP_AFTER = '.image-worker0';
+// 从保留目录内部跳过生成的配置和缩略图，保留紧随目录排序的用户对象。
+const INTERNAL_JUMP_AFTER = INTERNAL_PREFIX + '\u{10ffff}';
 export const AUTH_CONFIG_KEY = '.image-worker/auth.json';
 export const THUMB_PREFIX = '.image-worker/thumbs/';
 
@@ -28,7 +28,7 @@ const MIME_BY_EXT: Record<string, string> = {
 };
 
 export function isInternalKey(key: string): boolean {
-  return key === '.image-worker' || key.startsWith(INTERNAL_PREFIX);
+  return key === '.image-host/admin-v1.json' || key === '.image-worker' || key.startsWith(INTERNAL_PREFIX);
 }
 
 export function guessContentType(key: string, existing?: string | null): string {
@@ -209,17 +209,15 @@ export async function listUserImages(
     }
 
     const res = await bucket.list(listOpts);
-    let sawInternal = false;
 
     for (const obj of res.objects) {
       if (isInternalKey(obj.key)) {
-        sawInternal = true;
         continue;
       }
       items.push(toImageListItem(obj));
     }
 
-    if (sawInternal && !prefix) {
+    if (res.truncated && !prefix && res.objects.at(-1)?.key.startsWith(INTERNAL_PREFIX)) {
       // Jump directly past all `.image-worker/*` keys in a single R2 list call.
       cursor = undefined;
       startAfter = INTERNAL_JUMP_AFTER;

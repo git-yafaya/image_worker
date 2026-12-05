@@ -165,27 +165,21 @@ export async function handleAdminApi(
     }
 
     const overwrite = formData.get('overwrite') === 'true';
-    const existing = await env.IMAGE.head(key);
-    if (existing && !overwrite) {
-      return jsonResponse(
-        {
-          error: `已存在同名文件「${key}」，为避免覆盖已停止上传。`,
-          code: 'FILE_EXISTS',
-          key,
-          existingSize: existing.size,
-          existingUploaded: existing.uploaded.toISOString(),
-        },
-        409
-      );
-    }
-
     const contentType = guessContentType(key, fileEntry.type);
     const putResult = await env.IMAGE.put(key, fileEntry.stream(), {
       httpMetadata: { contentType },
+      onlyIf: overwrite ? undefined : new Headers({ 'If-None-Match': '*' }),
     });
 
     if (!putResult) {
-      return jsonResponse({ error: '写入 R2 失败，请稍后重试' }, 500);
+      const existing = await env.IMAGE.head(key);
+      return jsonResponse({
+        error: `已存在同名文件「${key}」，为避免覆盖已停止上传。`,
+        code: 'FILE_EXISTS',
+        key,
+        existingSize: existing?.size,
+        existingUploaded: existing?.uploaded.toISOString(),
+      }, 409);
     }
 
     // Store thumbnail if provided by the browser
@@ -292,9 +286,8 @@ export async function handleAdminApi(
         headers.set('Cloudflare-CDN-Cache-Control', 'no-store');
         headers.set('Vary', 'Cookie');
         headers.set('X-Thumb-Cache', 'direct-small');
-        if (origContentType === 'image/svg+xml') {
-          headers.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
-        }
+        headers.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
+        headers.set('X-Content-Type-Options', 'nosniff');
         return new Response(origObj.body, { status: 200, headers });
       }
     }

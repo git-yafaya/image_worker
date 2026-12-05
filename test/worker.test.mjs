@@ -179,6 +179,12 @@ test('End-to-end Cloudflare Workers + R2 image host verification', async () => {
     const anonBytes = (await anonImgRes.arrayBuffer()).byteLength;
     assert.equal(anonBytes, largePng.byteLength);
 
+    const rangeRes = await fetch(encodedExistingUrl, { headers: { Range: 'bytes=0-7' } });
+    assert.equal(rangeRes.status, 206);
+    assert.deepEqual(Buffer.from(await rangeRes.arrayBuffer()), largePng.subarray(0, 8));
+    const revalidated = await fetch(encodedExistingUrl, { headers: { 'If-None-Match': anonImgRes.headers.get('etag') } });
+    assert.equal(revalidated.status, 304);
+
     const internalRes = await fetch(`${BASE_URL}/.image-worker/auth.json`);
     assert.equal(internalRes.status, 404);
 
@@ -331,6 +337,20 @@ test('End-to-end Cloudflare Workers + R2 image host verification', async () => {
       headers: { Cookie: sessionCookieB },
     });
     assert.equal(validNewSession.status, 200);
+    const afterRotation = await validNewSession.json();
+    assert.deepEqual(afterRotation.items.map(item => item.key), [existingKey]);
+
+    const concurrentKey = '并发测试.png';
+    const sendUpload = () => {
+      const form = new FormData();
+      form.append('file', new Blob([largePng], { type: 'image/png' }), concurrentKey);
+      return fetch(BASE_URL + '/api/admin/upload', {
+        method: 'POST', headers: { Cookie: sessionCookieB }, body: form,
+      });
+    };
+    const writes = await Promise.all([sendUpload(), sendUpload()]);
+    assert.deepEqual(writes.map(res => res.status).sort(), [201, 409]);
+
 
     await stopWrangler(server);
     server = startWrangler(KEY_RECOVER);

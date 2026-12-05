@@ -94,7 +94,7 @@ export function renderAdminHtml(): string {
           </div>
         </div>
         <div class="scope-hint">
-          <span id="scope-text">搜索范围：右侧筛选仅作用于当前已加载的图片；查深层目录请使用左侧 R2 前缀查询（游标分页，不会扫全桶）。</span>
+          <span id="scope-text">搜索范围：文件名筛选仅作用于当前已加载的图片；查深层目录请使用「前缀查询」（游标分页，不会扫全桶）。</span>
           <span id="loaded-count-badge">已加载 0 张</span>
         </div>
       </section>
@@ -506,11 +506,11 @@ export function renderAdminHtml(): string {
 
         if (state.prefix) {
           scopeText.textContent =
-            '当前 R2 前缀：「' + state.prefix + '」· 右侧筛选仅作用于当前已加载的 ' + total + ' 张图片。';
+            '当前 R2 前缀：「' + state.prefix + '」· 文件名筛选仅作用于当前已加载的 ' + total + ' 张图片。';
           btnClearPrefix.classList.remove('hidden');
         } else {
           scopeText.textContent =
-            '搜索范围：右侧筛选仅作用于当前已加载的 ' + total + ' 张图片；查深层目录请使用左侧 R2 前缀查询（游标分页，不会扫全桶）。';
+            '搜索范围：文件名筛选仅作用于当前已加载的 ' + total + ' 张图片；查深层目录请使用「前缀查询」（游标分页，不会扫全桶）。';
           btnClearPrefix.classList.add('hidden');
         }
       }

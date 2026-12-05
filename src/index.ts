@@ -59,12 +59,8 @@ async function servePublicObject(
   headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('Cache-Control', 'public, max-age=86400, s-maxage=2592000');
 
-  if (contentType === 'image/svg+xml') {
-    headers.set(
-      'Content-Security-Policy',
-      "default-src 'none'; style-src 'unsafe-inline'; sandbox"
-    );
-  }
+  // 桶内对象和管理页同源，即使旧文件带有文档类型也要隔离脚本。
+  headers.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
 
   if (ifNoneMatch && (ifNoneMatch === object.httpEtag || ifNoneMatch === `W/${object.httpEtag}`)) {
     return new Response(null, { status: 304, headers });
