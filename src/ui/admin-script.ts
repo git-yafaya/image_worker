@@ -1349,6 +1349,8 @@ export const ADMIN_SCRIPT = String.raw`
     lightbox.classList.remove('open');
     lbImg.removeAttribute('src');
     lbImg.dataset.key = '';
+    lbFit = null;
+    lightbox.classList.remove('loading');
     if (lightbox.returnFocus && lightbox.returnFocus.isConnected) lightbox.returnFocus.focus();
   }
   function syncLightbox() {
@@ -1365,17 +1367,68 @@ export const ADMIN_SCRIPT = String.raw`
     $('lb-meta').textContent = meta.join(' · ');
     if (lbImg.dataset.key !== item.key) {
       lbImg.dataset.key = item.key;
-      lbImg.alt = item.name;
-      lbImg.onload = () => {
-        if (lbImg.dataset.key === item.key) $('lb-meta').textContent = meta.concat(lbImg.naturalWidth + ' × ' + lbImg.naturalHeight).join(' · ');
-      };
-      lbImg.src = item.url;
+      showLightboxImage(item, meta);
       $('lb-bg').style.backgroundImage = 'url("' + item.thumbUrl + '")';
     }
     $('lb-open').href = item.url;
     $('lb-prev').disabled = idx === 0;
     $('lb-next').disabled = idx === list.length - 1 && !state.hasMore;
     if (idx >= list.length - 3) maybeLoadMore();
+  }
+  // 先放列表里已缓存的缩略图并按比例撑满, 原图下载解码完再换上, 打开不用干等
+  let lbFit = null;
+  function showLightboxImage(item, meta) {
+    let full = false;
+    lbFit = null;
+    lbImg.removeAttribute('style');
+    lbImg.alt = '';
+    lightbox.classList.add('loading');
+    lbImg.onload = () => {
+      if (lbImg.dataset.key !== item.key || !lbImg.naturalWidth) return;
+      const w = lbImg.naturalWidth;
+      const h = lbImg.naturalHeight;
+      const longSide = Math.max(w, h);
+      // 缩略图最长边正好是上限时原图可能更大, 先不限制放大
+      lbFit = { ratio: w / h, cap: full || longSide !== THUMB_MAX_DIM ? longSide : Infinity };
+      fitLightboxImage();
+      if (full) $('lb-meta').textContent = meta.concat(w + ' × ' + h).join(' · ');
+    };
+    lbImg.onerror = () => {
+      if (!full) lbImg.removeAttribute('src');
+    };
+    lbImg.src = item.thumbUrl;
+    const loader = new Image();
+    loader.src = item.url;
+    loader.decode().catch(() => {}).then(() => {
+      if (lbImg.dataset.key !== item.key) return;
+      lightbox.classList.remove('loading');
+      lbImg.alt = item.name;
+      if (!loader.naturalWidth) return; // 原图加载失败时保留缩略图
+      full = true;
+      lbImg.src = item.url;
+      preloadAround();
+    });
+  }
+  // 原图不放大超过自身尺寸, 和以前一样; 缩略图阶段按同样的框先占好位置
+  function fitLightboxImage() {
+    if (!lbFit) return;
+    const stage = lbImg.parentElement;
+    const cs = getComputedStyle(stage);
+    const maxW = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const maxH = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    let w = Math.min(maxW, maxH * lbFit.ratio);
+    const longSide = Math.max(w, w / lbFit.ratio);
+    if (longSide > lbFit.cap) w *= lbFit.cap / longSide;
+    lbImg.style.width = Math.round(w) + 'px';
+    lbImg.style.height = Math.round(w / lbFit.ratio) + 'px';
+  }
+  window.addEventListener('resize', fitLightboxImage);
+  // 预取前后各一张原图, 方向键翻页时直接从缓存出
+  function preloadAround() {
+    const list = visibleItems();
+    [state.lbIndex - 1, state.lbIndex + 1].forEach((i) => {
+      if (list[i]) new Image().src = list[i].url;
+    });
   }
   function stepLightbox(delta) {
     const list = visibleItems();

@@ -529,6 +529,11 @@ body.selecting .tray { visibility: hidden; }
   box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .7); transform: scale(.98); transition: transform .2s;
 }
 .lightbox.open .lb-stage img { transform: none; }
+/* 原图还在下载: 顶部一个小圈, 缩略图先顶着 */
+.lightbox.loading .lb-stage::after {
+  content: ""; position: absolute; top: 24px; left: 50%; width: 16px; height: 16px; margin-left: -8px;
+  border: 2px solid rgba(255, 255, 255, .25); border-top-color: #fff; border-radius: 50%; animation: spin .8s linear infinite;
+}
 .lb-round {
   position: absolute; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%;
   background: rgba(255, 255, 255, .1); color: #fff; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
