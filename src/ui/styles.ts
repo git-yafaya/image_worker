@@ -534,6 +534,13 @@ body.selecting .tray { visibility: hidden; }
   content: ""; position: absolute; top: 24px; left: 50%; width: 16px; height: 16px; margin-left: -8px;
   border: 2px solid rgba(255, 255, 255, .25); border-top-color: #fff; border-radius: 50%; animation: spin .8s linear infinite;
 }
+.lb-full {
+  position: absolute; bottom: 20px; left: 50%; display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px;
+  border: 0; border-radius: 999px; background: rgba(0, 0, 0, .5); color: #fff; font-size: 13px; font-weight: 500;
+  transform: translateX(-50%); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: background-color .15s;
+}
+.lb-full:hover { background: rgba(0, 0, 0, .72); }
+.lb-full span { opacity: .7; font-variant-numeric: tabular-nums; }
 .lb-round {
   position: absolute; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%;
   background: rgba(255, 255, 255, .1); color: #fff; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);

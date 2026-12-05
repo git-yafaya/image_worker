@@ -66,6 +66,7 @@ export const ADMIN_SCRIPT = String.raw`
   const keyModal = $('key-modal');
   const lightbox = $('lightbox');
   const lbImg = $('lb-img');
+  const lbFull = $('lb-full');
 
   function readPrefs() {
     try {
@@ -1364,10 +1365,11 @@ export const ADMIN_SCRIPT = String.raw`
     state.lbIndex = idx;
     $('lb-name').textContent = item.name;
     const meta = [fmtBytes(item.size), fmtDate(item.uploaded), idx + 1 + ' / ' + list.length + (state.hasMore ? '+' : '')];
+    if (fullDims.has(item.key)) meta.push(fullDims.get(item.key));
     $('lb-meta').textContent = meta.join(' · ');
     if (lbImg.dataset.key !== item.key) {
       lbImg.dataset.key = item.key;
-      showLightboxImage(item, meta);
+      showLightboxImage(item);
       $('lb-bg').style.backgroundImage = 'url("' + item.thumbUrl + '")';
     }
     $('lb-open').href = item.url;
@@ -1375,41 +1377,60 @@ export const ADMIN_SCRIPT = String.raw`
     $('lb-next').disabled = idx === list.length - 1 && !state.hasMore;
     if (idx >= list.length - 3) maybeLoadMore();
   }
-  // 先放列表里已缓存的缩略图并按比例撑满, 原图下载解码完再换上, 打开不用干等
+  // 预览默认只看缩略图省流量, 点「查看原图」才下载原图; 本次打开过原图的直接显示原图
   let lbFit = null;
-  function showLightboxImage(item, meta) {
-    let full = false;
+  const fullDims = new Map(); // key -> 原图尺寸文字, 也代表原图已在浏览器缓存里
+  function showLightboxImage(item) {
     lbFit = null;
     lbImg.removeAttribute('style');
-    lbImg.alt = '';
-    lightbox.classList.add('loading');
+    lbImg.alt = item.name;
+    lbFull.classList.add('hidden');
+    lightbox.classList.remove('loading');
+    // 小图和 SVG 的「缩略图」就是原图本身, 直接按原图显示
+    if (fullDims.has(item.key) || item.size <= SMALL_IMAGE_BYTES || item.contentType === 'image/svg+xml') {
+      lbImg.removeAttribute('src');
+      return loadOriginal(item);
+    }
     lbImg.onload = () => {
       if (lbImg.dataset.key !== item.key || !lbImg.naturalWidth) return;
-      const w = lbImg.naturalWidth;
-      const h = lbImg.naturalHeight;
-      const longSide = Math.max(w, h);
-      // 缩略图最长边正好是上限时原图可能更大, 先不限制放大
-      lbFit = { ratio: w / h, cap: full || longSide !== THUMB_MAX_DIM ? longSide : Infinity };
-      fitLightboxImage();
-      if (full) $('lb-meta').textContent = meta.concat(w + ' × ' + h).join(' · ');
+      const longSide = Math.max(lbImg.naturalWidth, lbImg.naturalHeight);
+      const shrunk = longSide === THUMB_MAX_DIM; // 没缩小过的缩略图和原图一样清楚, 不用再给入口
+      setLightboxFit(lbImg.naturalWidth, lbImg.naturalHeight, shrunk ? Infinity : longSide);
+      lbFull.classList.toggle('hidden', !shrunk);
     };
     lbImg.onerror = () => {
-      if (!full) lbImg.removeAttribute('src');
+      if (lbImg.dataset.key === item.key) loadOriginal(item); // 还没生成缩略图, 只能看原图
     };
+    $('lb-full-size').textContent = fmtBytes(item.size);
     lbImg.src = item.thumbUrl;
+  }
+  function loadOriginal(item) {
+    lbFull.classList.add('hidden');
+    lightbox.classList.add('loading');
     const loader = new Image();
     loader.src = item.url;
     loader.decode().catch(() => {}).then(() => {
       if (lbImg.dataset.key !== item.key) return;
       lightbox.classList.remove('loading');
-      lbImg.alt = item.name;
-      if (!loader.naturalWidth) return; // 原图加载失败时保留缩略图
-      full = true;
+      if (!loader.naturalWidth) {
+        toast('原图加载失败', 'error');
+        return;
+      }
+      const w = loader.naturalWidth;
+      const h = loader.naturalHeight;
+      fullDims.set(item.key, w + ' × ' + h);
+      lbImg.onload = null;
+      lbImg.onerror = null;
+      setLightboxFit(w, h, Math.max(w, h));
       lbImg.src = item.url;
-      preloadAround();
+      syncLightbox();
     });
   }
-  // 原图不放大超过自身尺寸, 和以前一样; 缩略图阶段按同样的框先占好位置
+  function setLightboxFit(w, h, cap) {
+    lbFit = { ratio: w / h, cap };
+    fitLightboxImage();
+  }
+  // 原图不放大超过自身尺寸; 缩略图阶段按同样的框先占好位置, 换原图时不跳
   function fitLightboxImage() {
     if (!lbFit) return;
     const stage = lbImg.parentElement;
@@ -1423,13 +1444,10 @@ export const ADMIN_SCRIPT = String.raw`
     lbImg.style.height = Math.round(w / lbFit.ratio) + 'px';
   }
   window.addEventListener('resize', fitLightboxImage);
-  // 预取前后各一张原图, 方向键翻页时直接从缓存出
-  function preloadAround() {
-    const list = visibleItems();
-    [state.lbIndex - 1, state.lbIndex + 1].forEach((i) => {
-      if (list[i]) new Image().src = list[i].url;
-    });
-  }
+  lbFull.addEventListener('click', () => {
+    const item = lbItem();
+    if (item) loadOriginal(item);
+  });
   function stepLightbox(delta) {
     const list = visibleItems();
     const idx = list.findIndex((i) => i.key === state.lbKey) + delta;

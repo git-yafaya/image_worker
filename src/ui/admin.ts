@@ -215,6 +215,7 @@ export function renderAdminHtml(): string {
     <div id="lb-bg" class="lb-bg"></div>
     <div class="lb-stage">
       <img id="lb-img" alt="" />
+      <button id="lb-full" class="lb-full hidden" type="button">查看原图<span id="lb-full-size"></span></button>
       <button id="lb-prev" class="lb-round lb-prev" type="button" aria-label="上一张">${icon('chevLeft', 20)}</button>
       <button id="lb-next" class="lb-round lb-next" type="button" aria-label="下一张">${icon('chevRight', 20)}</button>
       <button id="lb-close" class="lb-round lb-close" type="button" aria-label="关闭预览">${icon('x', 18)}</button>
