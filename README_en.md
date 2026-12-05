@@ -48,7 +48,7 @@ Connecting the GitHub repository with Workers Builds is recommended; every push 
    - Production branch: `main`
    - Leave Build command empty and keep the default Deploy command `npx wrangler deploy`
 3. **Set the admin key**: in the Worker's **Settings → Variables and Secrets**, add `ADMIN` with type **Secret** and a strong random value (16+ characters recommended).
-4. **Add a domain**: in **Settings → Domains & Routes**, add a custom domain. Once the certificate is issued, sign in at `https://your-domain/admin`.
+4. **Add a domain**: in **Settings → Domains & Routes**, add a custom domain. Once the certificate is issued, sign in at `https://your-domain/admin`. `wrangler.jsonc` turns off the `workers.dev` and preview URLs, so the Worker is reachable only through the custom domain; set `workers_dev` and `preview_urls` to `true` if you need them.
 
 Deployment status and build logs are on the Worker's **Builds** page. Runtime logs are under **Observability**, or run `npx wrangler tail` locally.
 

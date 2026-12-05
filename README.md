@@ -48,7 +48,7 @@ npm test
    - Production branch 选 `main`
    - Build command 留空，Deploy command 保持默认 `npx wrangler deploy`
 3. **设置管理密钥**：进入 Worker 的 **Settings → Variables and Secrets**，添加类型为 **Secret** 的 `ADMIN`，值填一个强随机密钥（建议 16 位以上）。
-4. **绑定域名**：在 **Settings → Domains & Routes** 添加自定义域名，等待证书签发后访问 `https://你的域名/admin` 登录。
+4. **绑定域名**：在 **Settings → Domains & Routes** 添加自定义域名，等待证书签发后访问 `https://你的域名/admin` 登录。`wrangler.jsonc` 默认关闭了 `workers.dev` 和预览地址，只能通过自定义域名访问；需要时把 `workers_dev`、`preview_urls` 改成 `true`。
 
 部署状态和构建日志在 Worker 的 **Builds** 页查看；运行日志在 **Observability**，或在本地执行 `npx wrangler tail`。
 

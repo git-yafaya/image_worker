@@ -5,6 +5,9 @@
   "compatibility_date": "2026-12-05",
   // 部署时保留在 Cloudflare 后台添加的变量; 否则每次部署都会清掉 "文本" 类型的变量
   "keep_vars": true,
+  // 只走自定义域名: 关掉 workers.dev 和预览地址, 否则每次部署都会重新打开
+  "workers_dev": false,
+  "preview_urls": false,
   "observability": {
     "enabled": true
   },
