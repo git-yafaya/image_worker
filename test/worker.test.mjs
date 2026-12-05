@@ -292,6 +292,70 @@ test('End-to-end Cloudflare Workers + R2 image host verification', async () => {
     assert.equal(prefixData.items.length, 1);
     assert.equal(prefixData.items[0].key, newKey);
 
+    // 同名上传 conflict=rename: 自动改名, 原文件不动
+    const formRename = new FormData();
+    formRename.append('file', new Blob([Buffer.from('rename-me')], { type: 'image/png' }), 'x.png');
+    formRename.append('path', newKey);
+    formRename.append('conflict', 'rename');
+    const renameRes = await fetch(`${BASE_URL}/api/admin/upload`, {
+      method: 'POST', headers: { Cookie: sessionCookieA }, body: formRename,
+    });
+    assert.equal(renameRes.status, 201);
+    const renameData = await renameRes.json();
+    assert.equal(renameData.renamed, true);
+    assert.notEqual(renameData.item.key, newKey);
+    assert.match(renameData.item.key, /^测试相册\/新上传 图片-[0-9a-f]{4}\.png$/);
+
+    // 目录视图: 根目录只列文件夹和根下文件, 隐藏内部目录
+    const rootDirRes = await fetch(`${BASE_URL}/api/admin/images?delimiter=/`, {
+      headers: { Cookie: sessionCookieA },
+    });
+    const rootDir = await rootDirRes.json();
+    assert.ok(rootDir.folders.includes('测试相册/'));
+    assert.ok(!rootDir.folders.some((f) => f.startsWith('.image-worker')));
+    assert.ok(!rootDir.items.some((i) => i.key.includes('/')));
+
+    // 移动: 目标已存在时拒绝, 否则搬到新路径并删除原文件
+    const moveRes = await fetch(`${BASE_URL}/api/admin/move`, {
+      method: 'POST',
+      headers: { Cookie: sessionCookieA, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        moves: [
+          { from: renameData.item.key, to: '归档/改名后.png' },
+          { from: newKey, to: existingKey },
+          { from: newKey, to: '../逃逸.png' },
+        ],
+      }),
+    });
+    assert.equal(moveRes.status, 200);
+    const moveData = await moveRes.json();
+    assert.deepEqual(moveData.moved.map((m) => m.item.key), ['归档/改名后.png']);
+    assert.equal(moveData.failed.length, 2);
+    assert.equal((await fetch(`${BASE_URL}/${encodeURIComponent('归档')}/${encodeURIComponent('改名后.png')}`)).status, 200);
+    assert.equal((await fetch(`${BASE_URL}${renameData.item.url}`, { method: 'HEAD' })).status, 404);
+
+    // 批量删除: 存在的删掉, 不存在的列入 missing, 内部路径和超量直接拒绝
+    const batchDelRes = await fetch(`${BASE_URL}/api/admin/images`, {
+      method: 'DELETE',
+      headers: { Cookie: sessionCookieA, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ keys: ['归档/改名后.png', '不存在.png'] }),
+    });
+    const batchDel = await batchDelRes.json();
+    assert.deepEqual(batchDel.deleted, ['归档/改名后.png']);
+    assert.deepEqual(batchDel.missing, ['不存在.png']);
+    const badDelRes = await fetch(`${BASE_URL}/api/admin/images`, {
+      method: 'DELETE',
+      headers: { Cookie: sessionCookieA, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ keys: ['.image-worker/auth.json'] }),
+    });
+    assert.equal(badDelRes.status, 400);
+    const tooManyRes = await fetch(`${BASE_URL}/api/admin/images`, {
+      method: 'DELETE',
+      headers: { Cookie: sessionCookieA, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ keys: Array.from({ length: 21 }, (_, i) => `k${i}.png`) }),
+    });
+    assert.equal(tooManyRes.status, 400);
+
     const delRes = await fetch(
       `${BASE_URL}/api/admin/images?key=${encodeURIComponent(newKey)}`,
       { method: 'DELETE', headers: { Cookie: sessionCookieA } }

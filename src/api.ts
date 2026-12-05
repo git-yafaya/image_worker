@@ -8,6 +8,7 @@ import {
   verifySessionRequest,
 } from './auth';
 import {
+  appendKeySuffix,
   buildThumbApiUrl,
   buildThumbKey,
   encodeKeyToUrlPath,
@@ -17,10 +18,26 @@ import {
   normalizeUploadKey,
   toImageListItem,
 } from './r2';
-import type { Env } from './types';
+import type { Env, ImageListItem } from './types';
 
 const MAX_THUMB_BYTES = 512 * 1024; // 512 KB cap for thumbnail uploads
 const SMALL_DIRECT_IMAGE_BYTES = 48 * 1024; // <= 48 KB images can be served directly as thumbnails
+// 免费套餐单次请求的子请求上限可能只有 50, 批量接口按每项的 R2 调用数限流, 前端分批发送。
+const MAX_BATCH_DELETE = 20;
+const MAX_BATCH_MOVE = 10;
+const RENAME_ATTEMPTS = 3;
+
+function thumbKeysFor(key: string, etag: string): Promise<string[]> {
+  return Promise.all([buildThumbKey(key, etag, 'webp'), buildThumbKey(key, etag, 'jpg')]);
+}
+
+async function readJson<T>(request: Request): Promise<T | null> {
+  try {
+    return (await request.json()) as T;
+  } catch {
+    return null;
+  }
+}
 
 function jsonResponse(
   body: unknown,
@@ -129,10 +146,12 @@ export async function handleAdminApi(
     const limit = Number.isFinite(limitParam) ? Math.min(Math.max(limitParam, 1), 60) : 24;
     const cursor = url.searchParams.get('cursor') || undefined;
     const prefix = url.searchParams.get('prefix') || undefined;
+    const delimiter = url.searchParams.get('delimiter') === '/';
 
-    const result = await listUserImages(env.IMAGE, { limit, cursor, prefix });
+    const result = await listUserImages(env.IMAGE, { limit, cursor, prefix, delimiter });
     return jsonResponse({
       items: result.items,
+      folders: result.folders,
       cursor: result.cursor,
       hasMore: result.hasMore,
       prefix: prefix || '',
@@ -156,7 +175,7 @@ export async function handleAdminApi(
     const customPath = formData.get('path');
     const rawTarget =
       typeof customPath === 'string' && customPath.trim() ? customPath : fileEntry.name;
-    const key = normalizeUploadKey(rawTarget);
+    let key = normalizeUploadKey(rawTarget);
     if (!key) {
       return jsonResponse(
         { error: '文件路径不合法（不能包含 ..、空路径或保留前缀 .image-worker/）' },
@@ -164,19 +183,29 @@ export async function handleAdminApi(
       );
     }
 
-    const overwrite = formData.get('overwrite') === 'true';
+    // conflict: overwrite 覆盖, rename 自动改名, 缺省时报 409 (兼容旧的 overwrite=true)
+    const conflict = formData.get('conflict');
+    const overwrite = conflict === 'overwrite' || formData.get('overwrite') === 'true';
     const contentType = guessContentType(key, fileEntry.type);
-    const putResult = await env.IMAGE.put(key, fileEntry.stream(), {
-      httpMetadata: { contentType },
-      onlyIf: overwrite ? undefined : new Headers({ 'If-None-Match': '*' }),
-    });
+    // 传 Blob 而不是 stream, 同名改名重试时可以再读一次。
+    const putAt = (target: string) =>
+      env.IMAGE.put(target, fileEntry, {
+        httpMetadata: { contentType },
+        onlyIf: overwrite ? undefined : new Headers({ 'If-None-Match': '*' }),
+      });
+    let putResult = await putAt(key);
+    const originalKey = key;
+    for (let i = 0; !putResult && conflict === 'rename' && i < RENAME_ATTEMPTS; i++) {
+      key = appendKeySuffix(originalKey, crypto.randomUUID().slice(0, 4));
+      putResult = await putAt(key);
+    }
 
     if (!putResult) {
-      const existing = await env.IMAGE.head(key);
+      const existing = await env.IMAGE.head(originalKey);
       return jsonResponse({
-        error: `已存在同名文件「${key}」，为避免覆盖已停止上传。`,
+        error: `已存在同名文件「${originalKey}」，为避免覆盖已停止上传。`,
         code: 'FILE_EXISTS',
-        key,
+        key: originalKey,
         existingSize: existing?.size,
         existingUploaded: existing?.uploaded.toISOString(),
       }, 409);
@@ -202,31 +231,85 @@ export async function handleAdminApi(
         ok: true,
         item,
         thumbReady,
+        renamed: key !== originalKey,
       },
       201
     );
   }
 
-  // 6. Delete image (+ clean up cached thumbnails)
+  // 6. Delete images: ?key= 单张, 或 JSON body { keys } 批量 (同时清理缩略图)
   if (path === '/api/admin/images' && method === 'DELETE') {
-    const key = url.searchParams.get('key') || '';
-    if (!key || isInternalKey(key)) {
+    const singleKey = url.searchParams.get('key');
+    let keys: unknown = singleKey ? [singleKey] : (await readJson<{ keys?: unknown }>(request))?.keys;
+    if (!Array.isArray(keys) || keys.length === 0 || keys.length > MAX_BATCH_DELETE) {
+      return jsonResponse({ error: `一次最多删除 ${MAX_BATCH_DELETE} 个文件` }, 400);
+    }
+    if (keys.some((k) => typeof k !== 'string' || !k || isInternalKey(k))) {
       return jsonResponse({ error: '无效的文件路径' }, 400);
     }
 
-    const existing = await env.IMAGE.head(key);
-    if (!existing) {
+    const deleted: string[] = [];
+    const missing: string[] = [];
+    const toDelete: string[] = [];
+    for (const key of new Set(keys as string[])) {
+      const existing = await env.IMAGE.head(key);
+      if (!existing) {
+        missing.push(key);
+        continue;
+      }
+      deleted.push(key);
+      toDelete.push(key, ...(await thumbKeysFor(key, existing.etag)));
+    }
+    if (singleKey && deleted.length === 0) {
       return jsonResponse({ error: '文件不存在或已被删除' }, 404);
     }
+    if (toDelete.length > 0) {
+      await env.IMAGE.delete(toDelete);
+    }
 
-    const keysToDelete = [
-      key,
-      await buildThumbKey(key, existing.etag, 'webp'),
-      await buildThumbKey(key, existing.etag, 'jpg'),
-    ];
-    await env.IMAGE.delete(keysToDelete);
+    return jsonResponse({ ok: true, deleted, missing, deletedKey: deleted[0] });
+  }
 
-    return jsonResponse({ ok: true, deletedKey: key });
+  // 6b. Move / rename: JSON body { moves: [{ from, to }] }; 目标已存在时不覆盖
+  if (path === '/api/admin/move' && method === 'POST') {
+    const moves = (await readJson<{ moves?: unknown }>(request))?.moves;
+    if (!Array.isArray(moves) || moves.length === 0 || moves.length > MAX_BATCH_MOVE) {
+      return jsonResponse({ error: `一次最多移动 ${MAX_BATCH_MOVE} 个文件` }, 400);
+    }
+
+    const moved: { from: string; item: ImageListItem }[] = [];
+    const failed: { from: string; error: string }[] = [];
+    for (const move of moves as { from?: unknown; to?: unknown }[]) {
+      const from = typeof move?.from === 'string' ? move.from : '';
+      const to = typeof move?.to === 'string' ? normalizeUploadKey(move.to) : null;
+      if (!from || isInternalKey(from) || !to) {
+        failed.push({ from, error: '路径不合法' });
+        continue;
+      }
+      if (to === from) {
+        failed.push({ from, error: '新旧路径相同' });
+        continue;
+      }
+      const source = await env.IMAGE.get(from);
+      if (!source) {
+        failed.push({ from, error: '文件不存在' });
+        continue;
+      }
+      const putResult = await env.IMAGE.put(to, source.body, {
+        httpMetadata: source.httpMetadata,
+        customMetadata: source.customMetadata,
+        onlyIf: new Headers({ 'If-None-Match': '*' }),
+      });
+      if (!putResult) {
+        failed.push({ from, error: `目标「${to}」已存在` });
+        continue;
+      }
+      // 旧缩略图随原图一起删, 新位置的缩略图由前端首次浏览时回填。
+      await env.IMAGE.delete([from, ...(await thumbKeysFor(from, source.etag))]);
+      moved.push({ from, item: toImageListItem(putResult) });
+    }
+
+    return jsonResponse({ ok: failed.length === 0, moved, failed });
   }
 
   // 7. Get cached thumbnail

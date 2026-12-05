@@ -171,11 +171,27 @@ export function toImageListItem(obj: R2Object): ImageListItem {
   };
 }
 
+// 在文件名 (扩展名前) 追加后缀, 用于同名上传时自动改名: a/b.png -> a/b-x1y2.png
+export function appendKeySuffix(key: string, suffix: string): string {
+  const slash = key.lastIndexOf('/');
+  const dot = key.lastIndexOf('.');
+  if (dot > slash + 1) {
+    return `${key.slice(0, dot)}-${suffix}${key.slice(dot)}`;
+  }
+  return `${key}-${suffix}`;
+}
+
+// 目录视图里不该出现的内部目录 (缩略图缓存, 旧版配置)。
+function isHiddenFolder(prefix: string): boolean {
+  return isInternalKey(prefix) || prefix === '.image-host/';
+}
+
 export async function listUserImages(
   bucket: R2Bucket,
-  options: { limit: number; cursor?: string; prefix?: string }
+  options: { limit: number; cursor?: string; prefix?: string; delimiter?: boolean }
 ): Promise<{
   items: ImageListItem[];
+  folders: string[];
   cursor: string | null;
   hasMore: boolean;
 }> {
@@ -183,10 +199,11 @@ export async function listUserImages(
   const prefix = (options.prefix || '').replace(/^\/+/, '');
 
   if (prefix && isInternalKey(prefix)) {
-    return { items: [], cursor: null, hasMore: false };
+    return { items: [], folders: [], cursor: null, hasMore: false };
   }
 
   const items: ImageListItem[] = [];
+  const folders: string[] = [];
   let cursor = options.cursor || undefined;
   let startAfter: string | undefined = undefined;
   let hasMore = false;
@@ -202,6 +219,9 @@ export async function listUserImages(
     if (prefix) {
       listOpts.prefix = prefix;
     }
+    if (options.delimiter) {
+      listOpts.delimiter = '/';
+    }
     if (cursor) {
       listOpts.cursor = cursor;
     } else if (startAfter) {
@@ -209,6 +229,9 @@ export async function listUserImages(
     }
 
     const res = await bucket.list(listOpts);
+    for (const folder of res.delimitedPrefixes ?? []) {
+      if (!isHiddenFolder(folder)) folders.push(folder);
+    }
 
     for (const obj of res.objects) {
       if (isInternalKey(obj.key)) {
@@ -233,6 +256,7 @@ export async function listUserImages(
 
   return {
     items,
+    folders,
     cursor: nextCursor,
     hasMore,
   };
