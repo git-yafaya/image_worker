@@ -64,6 +64,9 @@ Deployment status and build logs are on the Worker's **Builds** page. Runtime lo
 **I forgot the admin key.**
 Change the `ADMIN` Secret to a new value in the Cloudflare dashboard. When the Worker detects the change, the old key and all signed-in sessions stop working immediately. Sign in with the new value.
 
+**`ADMIN` disappears after every deploy.**
+`ADMIN` was added as a Text variable. In the Worker's **Settings → Variables and Secrets**, delete it and add it again with type **Secret**. Deploys never touch Secrets; this project's `wrangler.jsonc` also sets `keep_vars`, so variables added in the dashboard are kept on deploy.
+
 **Why is the first view of older images slow?**
 The free plan allows only 10 ms of CPU time per request, too little to resize large images inside the Worker. Thumbnails are generated in the browser instead: new uploads send a thumbnail along with the original, and for images already in the bucket the first view downloads the original once, creates a thumbnail and saves it back to R2. After that, every device loads the thumbnail directly.
 
