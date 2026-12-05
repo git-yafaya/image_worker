@@ -14,12 +14,6 @@ export function renderAdminHtml(): string {
   <!-- Login View -->
   <section id="auth-view" class="auth-wrap hidden">
     <div class="auth-card">
-      <div class="auth-logo" aria-hidden="true">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="11" width="18" height="11" rx="3" />
-          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-        </svg>
-      </div>
       <h1>登录图床后台</h1>
       <p class="subtitle">输入管理密钥以管理 R2 私有桶中的图片。</p>
       <div id="auth-error" class="alert alert-error hidden"></div>
@@ -45,13 +39,6 @@ export function renderAdminHtml(): string {
   <!-- Global Drag Overlay -->
   <div id="global-drag-overlay" class="drag-overlay hidden">
     <div class="drag-overlay-box">
-      <div class="dropzone-icon" style="margin:0 auto;width:54px;height:54px;border-radius:16px">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-          <polyline points="17 8 12 3 7 8" />
-          <line x1="12" y1="3" x2="12" y2="15" />
-        </svg>
-      </div>
       <h3>松开鼠标即可上传图片</h3>
       <p>默认保留原文件名，遇到同名文件会自动提示而不覆盖。</p>
     </div>
@@ -62,15 +49,7 @@ export function renderAdminHtml(): string {
     <header class="topbar">
       <div class="topbar-inner">
         <div class="brand">
-          <div class="brand-badge" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="3" width="18" height="18" rx="4" />
-              <circle cx="8.5" cy="8.5" r="1.5" />
-              <path d="M21 15l-4.5-4.5a2 2 0 0 0-2.83 0L6 18.2" />
-            </svg>
-          </div>
           <span>图床管理</span>
-          <span class="brand-sub">R2 私有桶</span>
         </div>
         <div class="topbar-actions">
           <button id="btn-top-upload" class="btn btn-primary" type="button">
@@ -105,18 +84,9 @@ export function renderAdminHtml(): string {
       <!-- Compact Upload Panel -->
       <section id="upload-panel" class="upload-panel" aria-label="上传图片">
         <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="点击或拖拽图片到此上传">
-          <div class="dropzone-left">
-            <div class="dropzone-icon" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="17 8 12 3 7 8" />
-                <line x1="12" y1="3" x2="12" y2="15" />
-              </svg>
-            </div>
-            <div class="dropzone-text">
-              <p class="dropzone-title">拖拽、点选或直接粘贴（Ctrl/⌘+V）上传图片</p>
-              <p class="dropzone-desc">支持多图批量上传，保留原文件名，同名自动拦截不覆盖。</p>
-            </div>
+          <div class="dropzone-text">
+            <p class="dropzone-title">拖拽、点选或直接粘贴（Ctrl/⌘+V）上传图片</p>
+            <p class="dropzone-desc">支持多图批量上传，保留原文件名，同名自动拦截不覆盖。</p>
           </div>
           <div class="upload-controls" onclick="event.stopPropagation()">
             <label class="folder-input-wrap" title="上传目标目录（可留空）">
@@ -190,13 +160,6 @@ export function renderAdminHtml(): string {
         <div id="gallery-error" class="alert alert-error hidden"></div>
         <div id="gallery-grid" class="gallery-grid"></div>
         <div id="empty-state" class="empty-state hidden">
-          <div class="empty-icon" aria-hidden="true">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="3" width="18" height="18" rx="4" />
-              <circle cx="8.5" cy="8.5" r="1.5" />
-              <path d="M21 15l-4.5-4.5a2 2 0 0 0-2.83 0L6 18.2" />
-            </svg>
-          </div>
           <h3 id="empty-title">图库里还没有图片</h3>
           <p id="empty-desc">点击「上传图片」、拖入文件，或直接 Ctrl/⌘+V 粘贴截图即可上传。</p>
           <button id="btn-empty-upload" class="btn btn-primary" type="button">上传第一张图片</button>

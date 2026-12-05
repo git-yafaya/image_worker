@@ -8,14 +8,13 @@ export function renderHomeHtml(): string {
   <style>
     :root {
       color-scheme: light;
-      --bg: #f5f6f8;
-      --surface: rgba(255, 255, 255, 0.88);
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: rgba(15, 23, 42, 0.08);
-      --ink: #0f172a;
-      --ink-hover: #1e293b;
-      --accent: #4f46e5;
+      --bg: #f7f7f5;
+      --surface: #ffffff;
+      --text: #18181b;
+      --muted: #71717a;
+      --border: rgba(24, 24, 27, 0.09);
+      --ink: #18181b;
+      --ink-hover: #27272a;
     }
     * { box-sizing: border-box; }
     body {
@@ -25,54 +24,33 @@ export function renderHomeHtml(): string {
       place-items: center;
       padding: 24px;
       color: var(--text);
-      background:
-        radial-gradient(900px 420px at 50% -10%, rgba(79, 70, 229, 0.10), transparent 60%),
-        radial-gradient(600px 360px at 85% 90%, rgba(14, 165, 233, 0.08), transparent 60%),
-        var(--bg);
+      background: var(--bg);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
       -webkit-font-smoothing: antialiased;
     }
     .card {
       width: 100%;
-      max-width: 400px;
+      max-width: 380px;
       background: var(--surface);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
       border: 1px solid var(--border);
-      border-radius: 22px;
-      padding: 36px 30px 32px;
-      text-align: center;
-      box-shadow: 0 20px 50px -16px rgba(15, 23, 42, 0.12);
+      border-radius: 16px;
+      padding: 32px 28px;
+      box-shadow: 0 8px 28px -12px rgba(24, 24, 27, 0.08);
     }
-    .badge {
+    .status {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 5px 11px;
-      border-radius: 999px;
-      background: rgba(16, 185, 129, 0.10);
-      color: #047857;
+      gap: 7px;
       font-size: 12px;
       font-weight: 500;
-      margin-bottom: 18px;
+      color: #52525b;
+      margin-bottom: 14px;
     }
     .dot {
       width: 7px;
       height: 7px;
       border-radius: 999px;
-      background: #10b981;
-      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
-    }
-    .icon {
-      width: 54px;
-      height: 54px;
-      margin: 0 auto 18px;
-      border-radius: 16px;
-      background: linear-gradient(135deg, #111827 0%, #312e81 100%);
-      color: #ffffff;
-      display: grid;
-      place-items: center;
-      box-shadow: 0 10px 24px -8px rgba(49, 46, 129, 0.45);
+      background: #16a34a;
     }
     h1 {
       margin: 0 0 8px;
@@ -81,7 +59,7 @@ export function renderHomeHtml(): string {
       letter-spacing: -0.02em;
     }
     p {
-      margin: 0 0 26px;
+      margin: 0 0 24px;
       font-size: 14px;
       line-height: 1.65;
       color: var(--muted);
@@ -90,42 +68,27 @@ export function renderHomeHtml(): string {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      height: 42px;
-      padding: 0 20px;
-      border-radius: 12px;
+      height: 40px;
+      padding: 0 18px;
+      border-radius: 10px;
       background: var(--ink);
       color: #ffffff;
       text-decoration: none;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 500;
-      transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
-      box-shadow: 0 6px 16px -6px rgba(15, 23, 42, 0.35);
+      transition: background 0.15s ease;
     }
     .btn:hover {
       background: var(--ink-hover);
-      transform: translateY(-1px);
     }
   </style>
 </head>
 <body>
   <main class="card">
-    <div class="icon" aria-hidden="true">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="3" y="3" width="18" height="18" rx="4" />
-        <circle cx="8.5" cy="8.5" r="1.5" />
-        <path d="M21 15l-4.5-4.5a2 2 0 0 0-2.83 0L6 18.2" />
-      </svg>
-    </div>
-    <div class="badge"><span class="dot"></span>服务运行中</div>
+    <div class="status"><span class="dot"></span>服务运行中</div>
     <h1>私有图床</h1>
-    <p>通过图片直链即可直接访问原图；公开首页不展示图库内容。</p>
-    <a class="btn" href="/admin">
-      <span>进入管理后台</span>
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M5 12h14" /><path d="M13 5l7 7-7 7" />
-      </svg>
-    </a>
+    <p>访客可通过图片直链直接查看原图，公开首页不展示图库列表。</p>
+    <a class="btn" href="/admin">进入管理后台</a>
   </main>
 </body>
 </html>`;
