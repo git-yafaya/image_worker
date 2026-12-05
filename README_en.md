@@ -13,7 +13,7 @@ A personal image host and image management console on Cloudflare Workers + R2. I
 ## Features
 
 - **Direct links**: `https://your-domain/path/to/image` returns the original image, keeping existing bucket paths (Chinese characters, spaces and nested folders work). The public homepage does not list the gallery.
-- **Folder browsing**: the console at `/admin` browses by folder or shows all images in a flat view, with a masonry layout, infinite scrolling and a file name filter. The console UI is in Chinese.
+- **Folder browsing**: the console at `/admin` browses by folder or shows all images grouped by upload month, so no manual sorting is needed, with a masonry layout, infinite scrolling and a file name filter. The console UI is in Chinese.
 - **Upload**: pick files, drag and drop, or paste with Ctrl/⌘+V; drop files onto a folder to upload into it. Duplicate names are renamed automatically or overwritten, and links are copied to the clipboard when the upload finishes.
 - **Bulk actions**: select multiple images to copy links, move or delete them; or drag images onto a folder to move them.
 - **Link formats**: URL, Markdown, HTML or BBCode.

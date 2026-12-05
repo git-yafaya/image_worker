@@ -331,6 +331,13 @@ test('End-to-end Cloudflare Workers + R2 image host verification', async () => {
     const moveData = await moveRes.json();
     assert.deepEqual(moveData.moved.map((m) => m.item.key), ['归档/改名后.png']);
     assert.equal(moveData.failed.length, 2);
+    // 移动后保留首次上传时间, 按时间分组不会把旧图挪到本月
+    assert.equal(moveData.moved[0].item.uploaded, renameData.item.uploaded);
+    const archivedRes = await fetch(`${BASE_URL}/api/admin/images?prefix=${encodeURIComponent('归档/')}&limit=500`, {
+      headers: { Cookie: sessionCookieA },
+    });
+    const archived = await archivedRes.json();
+    assert.equal(archived.items[0].uploaded, renameData.item.uploaded);
     assert.equal((await fetch(`${BASE_URL}/${encodeURIComponent('归档')}/${encodeURIComponent('改名后.png')}`)).status, 200);
     assert.equal((await fetch(`${BASE_URL}${renameData.item.url}`, { method: 'HEAD' })).status, 404);
 

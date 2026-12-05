@@ -15,7 +15,9 @@ import {
   guessContentType,
   isInternalKey,
   listUserImages,
+  MAX_LIST_LIMIT,
   normalizeUploadKey,
+  originalUploaded,
   toImageListItem,
 } from './r2';
 import type { Env, ImageListItem } from './types';
@@ -143,7 +145,7 @@ export async function handleAdminApi(
   // 4. List images (R2 cursor pagination)
   if (path === '/api/admin/images' && method === 'GET') {
     const limitParam = parseInt(url.searchParams.get('limit') || '24', 10);
-    const limit = Number.isFinite(limitParam) ? Math.min(Math.max(limitParam, 1), 60) : 24;
+    const limit = Number.isFinite(limitParam) ? Math.min(Math.max(limitParam, 1), MAX_LIST_LIMIT) : 24;
     const cursor = url.searchParams.get('cursor') || undefined;
     const prefix = url.searchParams.get('prefix') || undefined;
     const delimiter = url.searchParams.get('delimiter') === '/';
@@ -297,7 +299,7 @@ export async function handleAdminApi(
       }
       const putResult = await env.IMAGE.put(to, source.body, {
         httpMetadata: source.httpMetadata,
-        customMetadata: source.customMetadata,
+        customMetadata: { ...source.customMetadata, uploaded: originalUploaded(source) },
         onlyIf: new Headers({ 'If-None-Match': '*' }),
       });
       if (!putResult) {

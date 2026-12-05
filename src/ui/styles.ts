@@ -389,6 +389,14 @@ body.dropping .main { box-shadow: inset 0 0 0 2px var(--accent); }
 
 /* 瀑布流: 1px 行高 + 行跨度, 顺序仍按从左到右 */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); grid-auto-rows: 1px; column-gap: 12px; }
+/* 月份标题横跨整行, 行跨度即高度 */
+.group-head {
+  grid-column: 1 / -1; grid-row-end: span 64; display: flex; flex-wrap: wrap; align-content: flex-end; align-items: baseline;
+  gap: 10px; margin: 0; padding-bottom: 14px;
+  font-family: var(--font-display); font-size: 20px; font-weight: var(--title-weight); text-shadow: var(--title-shadow);
+}
+.group-head:first-child { grid-row-end: span 44; }
+.group-count { color: var(--text-muted); font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; font-size: 12px; font-weight: 400; text-shadow: none; }
 .card {
   position: relative; align-self: start; overflow: hidden; height: 220px;
   border-radius: 14px; background: var(--skeleton-a); box-shadow: var(--card-shadow);

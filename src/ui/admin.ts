@@ -107,7 +107,7 @@ export function renderAdminHtml(): string {
         <div id="view-seg" class="seg" role="group" aria-label="浏览方式">
           <span class="seg-thumb"></span>
           <button type="button" data-view="folders" title="按文件夹浏览" aria-label="按文件夹浏览">${icon('folder', 15)}</button>
-          <button type="button" data-view="flat" title="平铺全部图片" aria-label="平铺全部图片">${icon('grid', 15)}</button>
+          <button type="button" data-view="flat" title="按时间浏览全部图片" aria-label="按时间浏览全部图片">${icon('grid', 15)}</button>
         </div>
         <button id="btn-select" class="btn btn-ghost btn-icon" type="button" title="多选" aria-label="多选" aria-pressed="false">${icon('select')}</button>
         <button id="btn-new-folder" class="btn btn-ghost btn-icon" type="button" title="新建文件夹" aria-label="新建文件夹">${icon('folderPlus')}</button>

@@ -163,12 +163,18 @@ export function toImageListItem(obj: R2Object): ImageListItem {
     key: obj.key,
     name,
     size: obj.size,
-    uploaded: obj.uploaded.toISOString(),
+    uploaded: originalUploaded(obj),
     etag: obj.etag,
     contentType,
     url: encodeKeyToUrlPath(obj.key),
     thumbUrl: buildThumbApiUrl(obj.key, obj.etag),
   };
+}
+
+// 移动/重命名会生成新对象, 首次上传时间记在 customMetadata.uploaded 里, 按时间分组才不会乱。
+export function originalUploaded(obj: R2Object): string {
+  const saved = obj.customMetadata?.uploaded;
+  return saved && !Number.isNaN(Date.parse(saved)) ? saved : obj.uploaded.toISOString();
 }
 
 // 在文件名 (扩展名前) 追加后缀, 用于同名上传时自动改名: a/b.png -> a/b-x1y2.png
@@ -186,6 +192,9 @@ function isHiddenFolder(prefix: string): boolean {
   return isInternalKey(prefix) || prefix === '.image-host/';
 }
 
+// 单次列表上限: 按时间浏览要一次拉全部图片, 开大一些减少请求数。
+export const MAX_LIST_LIMIT = 500;
+
 export async function listUserImages(
   bucket: R2Bucket,
   options: { limit: number; cursor?: string; prefix?: string; delimiter?: boolean }
@@ -195,7 +204,7 @@ export async function listUserImages(
   cursor: string | null;
   hasMore: boolean;
 }> {
-  const limit = Math.min(Math.max(1, options.limit), 60);
+  const limit = Math.min(Math.max(1, options.limit), MAX_LIST_LIMIT);
   const prefix = (options.prefix || '').replace(/^\/+/, '');
 
   if (prefix && isInternalKey(prefix)) {
@@ -214,7 +223,7 @@ export async function listUserImages(
     const remaining = limit - items.length;
     const listOpts: R2ListOptions = {
       limit: remaining,
-      include: ['httpMetadata'],
+      include: ['httpMetadata', 'customMetadata'],
     };
     if (prefix) {
       listOpts.prefix = prefix;

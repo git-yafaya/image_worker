@@ -14,6 +14,7 @@ export const ADMIN_SCRIPT = String.raw`
 
   const ICONS = ${JSON.stringify(CLIENT_ICONS)};
   const PAGE_SIZE = 40;
+  const FULL_PAGE = 500; // 与后端 MAX_LIST_LIMIT 一致: 按时间浏览要拉全部图片才能排序
   const THUMB_MAX_DIM = 560;
   const THUMB_QUALITY = 0.8;
   const SMALL_IMAGE_BYTES = 48 * 1024; // 与后端一致: 更小的图直接当缩略图用
@@ -73,7 +74,7 @@ export const ADMIN_SCRIPT = String.raw`
       return {};
     }
   }
-  const prefs = Object.assign({ link: 'url', conflict: 'rename', naming: 'original', view: 'folders' }, readPrefs());
+  const prefs = Object.assign({ link: 'url', conflict: 'rename', naming: 'original', view: 'flat' }, readPrefs());
   function savePrefs() {
     try {
       localStorage.setItem('iw_prefs', JSON.stringify(prefs));
@@ -279,6 +280,8 @@ export const ADMIN_SCRIPT = String.raw`
     clearSelection();
     cards.forEach((card) => card.remove());
     cards.clear();
+    groupHeads.forEach((head) => head.remove());
+    groupHeads.clear();
     foldersEl.textContent = '';
     folderTiles.clear();
     emptyEl.classList.add('hidden');
@@ -293,9 +296,11 @@ export const ADMIN_SCRIPT = String.raw`
     if (state.loading && !reset) return;
     const seq = ++state.loadSeq;
     state.loading = true;
+    let ok = false;
     if (!reset) moreEl.classList.remove('hidden');
     galleryError.classList.add('hidden');
-    const params = new URLSearchParams({ limit: String(PAGE_SIZE) });
+    const byTime = prefs.view === 'flat';
+    const params = new URLSearchParams({ limit: String(byTime ? FULL_PAGE : PAGE_SIZE) });
     if (state.prefix) params.set('prefix', state.prefix);
     if (prefs.view === 'folders') params.set('delimiter', '/');
     if (!reset && state.cursor) params.set('cursor', state.cursor);
@@ -308,6 +313,7 @@ export const ADMIN_SCRIPT = String.raw`
       state.folders = Array.from(new Set(folders));
       state.cursor = data.cursor;
       state.hasMore = data.hasMore;
+      ok = true;
     } catch (err) {
       if (seq !== state.loadSeq || err.message === 'UNAUTHORIZED') return;
       galleryError.textContent = '加载失败：' + err.message;
@@ -316,6 +322,8 @@ export const ADMIN_SCRIPT = String.raw`
       if (seq === state.loadSeq) {
         state.loading = false;
         render();
+        // 按时间浏览不能边滚边加载 (R2 只能按文件名分页), 一口气拉完
+        if (ok && byTime && state.hasMore) load(false);
       }
     }
   }
@@ -341,6 +349,7 @@ export const ADMIN_SCRIPT = String.raw`
   }
 
   function render() {
+    if (prefs.view === 'flat') state.items.sort(byNewest);
     renderCrumbs();
     renderHero();
     renderFolders();
@@ -476,6 +485,16 @@ export const ADMIN_SCRIPT = String.raw`
     }
   }
 
+  function byNewest(a, b) {
+    return a.uploaded < b.uploaded ? 1 : a.uploaded > b.uploaded ? -1 : a.key < b.key ? -1 : 1;
+  }
+  function monthOf(item) {
+    const d = new Date(item.uploaded);
+    return d.getFullYear() + ' 年 ' + (d.getMonth() + 1) + ' 月';
+  }
+
+  // 按时间浏览时每个月前面插一个标题, 标题和卡片一样按 key 复用
+  const groupHeads = new Map();
   function renderGrid() {
     gridEl.querySelectorAll('.skeleton').forEach((n) => n.remove());
     const list = visibleItems();
@@ -487,20 +506,41 @@ export const ADMIN_SCRIPT = String.raw`
         cards.delete(key);
       }
     });
+    const months = prefs.view === 'flat' ? list.map(monthOf) : null;
+    const counts = new Map();
+    if (months) months.forEach((mo) => counts.set(mo, (counts.get(mo) || 0) + 1));
+    groupHeads.forEach((head, mo) => {
+      if (counts.has(mo)) return;
+      head.remove();
+      groupHeads.delete(mo);
+    });
     const m = gridMetrics();
     let prev = null;
-    for (const item of list) {
+    // 只移动顺序不对的节点, 已加载的缩略图保持不动
+    const place = (node) => {
+      const expected = prev ? prev.nextSibling : gridEl.firstChild;
+      if (expected !== node) gridEl.insertBefore(node, expected);
+      prev = node;
+    };
+    list.forEach((item, i) => {
+      if (months && months[i] !== months[i - 1]) {
+        let head = groupHeads.get(months[i]);
+        if (!head) {
+          head = el('h2', 'group-head');
+          head.append(el('span', '', months[i]), el('span', 'group-count'));
+          groupHeads.set(months[i], head);
+        }
+        head.lastChild.textContent = counts.get(months[i]) + ' 张';
+        place(head);
+      }
       let card = cards.get(item.key);
       if (!card) {
         card = buildCard(item);
         cards.set(item.key, card);
         sizeCard(card, m);
       }
-      // 只移动顺序不对的节点, 已加载的缩略图保持不动
-      const expected = prev ? prev.nextSibling : gridEl.firstChild;
-      if (expected !== card) gridEl.insertBefore(card, expected);
-      prev = card;
-    }
+      place(card);
+    });
   }
 
   // 瀑布流: 网格行高 1px, 每张卡按宽高比跨对应行数
