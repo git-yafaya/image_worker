@@ -2,13 +2,19 @@ import { ADMIN_STYLES } from './styles';
 
 export function renderAdminHtml(): string {
   return `<!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="paper">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
   <title>图床管理</title>
   <style>${ADMIN_STYLES}</style>
+  <script>
+    try {
+      var savedTheme = localStorage.getItem('iw_theme');
+      if (savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
+    } catch (e) {}
+  </script>
 </head>
 <body>
   <!-- Login View -->
@@ -30,7 +36,7 @@ export function renderAdminHtml(): string {
             </button>
           </div>
         </div>
-        <button id="login-submit" class="btn btn-ink btn-full" type="submit">进入图库</button>
+        <button id="login-submit" class="btn btn-primary btn-full" type="submit">进入图库</button>
       </form>
       <p class="auth-tip">首次使用请填写 Cloudflare Worker 后台设置的 <code>ADMIN</code> Secret；若忘记自定义密钥，更新 <code>ADMIN</code> 即可立即恢复。</p>
     </div>
@@ -48,54 +54,72 @@ export function renderAdminHtml(): string {
   <div id="app-view" class="hidden">
     <header class="topbar">
       <div class="topbar-inner">
-        <div class="brand">
-          <span>图床管理</span>
-        </div>
-        <div class="topbar-actions">
-          <button id="btn-top-upload" class="btn btn-primary" type="button">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="17 8 12 3 7 8" />
-              <line x1="12" y1="3" x2="12" y2="15" />
-            </svg>
-            <span>上传图片</span>
-          </button>
-          <button id="btn-open-key-modal" class="btn btn-secondary" type="button" title="修改管理密钥">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="7.5" cy="15.5" r="4.5" />
-              <path d="m21 2-9.6 9.6" />
-              <path d="m15.5 7.5 3 3L22 7l-3-3" />
-            </svg>
-            <span class="btn-text-hide-sm">修改密钥</span>
-          </button>
-          <button id="btn-logout" class="btn btn-ghost" type="button" title="退出登录">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-              <polyline points="16 17 21 12 16 7" />
-              <line x1="21" y1="12" x2="9" y2="12" />
-            </svg>
-            <span class="btn-text-hide-sm">退出</span>
-          </button>
+        <div class="brand">图床管理</div>
+        <div class="topbar-right">
+          <div id="theme-switcher" class="theme-switcher" role="group" aria-label="切换主题">
+            <button class="theme-pill" type="button" data-theme-val="paper">
+              <span class="theme-dot" style="background:#b85a40"></span><span>纸本画册</span>
+            </button>
+            <button class="theme-pill" type="button" data-theme-val="frost">
+              <span class="theme-dot" style="background:#4a7c9b"></span><span>雾凇雪下</span>
+            </button>
+            <button class="theme-pill" type="button" data-theme-val="citrus">
+              <span class="theme-dot" style="background:#e06d2b"></span><span>橙橘半夏</span>
+            </button>
+            <button class="theme-pill" type="button" data-theme-val="fir">
+              <span class="theme-dot" style="background:#2d6a56"></span><span>冷杉海盐</span>
+            </button>
+            <button class="theme-pill" type="button" data-theme-val="cyber">
+              <span class="theme-dot" style="background:#00e5ff"></span><span>赛博朋克</span>
+            </button>
+          </div>
+
+          <div class="topbar-actions">
+            <button id="btn-top-upload" class="btn btn-primary" type="button">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+              <span>上传图片</span>
+            </button>
+            <button id="btn-open-key-modal" class="btn btn-secondary" type="button" title="修改管理密钥">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="7.5" cy="15.5" r="4.5" />
+                <path d="m21 2-9.6 9.6" />
+                <path d="m15.5 7.5 3 3L22 7l-3-3" />
+              </svg>
+              <span class="btn-text-hide-sm">修改密钥</span>
+            </button>
+            <button id="btn-logout" class="btn btn-ghost" type="button" title="退出登录">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+              <span class="btn-text-hide-sm">退出</span>
+            </button>
+          </div>
         </div>
       </div>
     </header>
 
     <main class="container">
-      <!-- Compact Upload Panel -->
+      <!-- Compact Upload Strip -->
       <section id="upload-panel" class="upload-panel" aria-label="上传图片">
         <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="点击或拖拽图片到此上传">
-          <div class="dropzone-text">
+          <div>
             <p class="dropzone-title">拖拽、点选或直接粘贴（Ctrl/⌘+V）上传图片</p>
-            <p class="dropzone-desc">支持多图批量上传，保留原文件名，同名自动拦截不覆盖。</p>
+            <p class="dropzone-desc">支持多图批量上传，保留原文件名，遇到同名自动拦截不覆盖。</p>
           </div>
           <div class="upload-controls" onclick="event.stopPropagation()">
             <label class="folder-input-wrap" title="上传目标目录（可留空）">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
               </svg>
               <input id="upload-folder" type="text" placeholder="存放目录（如 2026/旅行）" />
             </label>
-            <button id="btn-pick-files" class="btn btn-ink" type="button">选择图片</button>
+            <button id="btn-pick-files" class="btn btn-primary" type="button">选择图片</button>
           </div>
           <input id="file-input" class="hidden" type="file" accept="image/*" multiple />
         </div>
@@ -109,10 +133,10 @@ export function renderAdminHtml(): string {
         </div>
       </section>
 
-      <!-- Search, Prefix & Folder Chips Toolbar -->
-      <section class="toolbar" aria-label="搜索与筛选">
-        <div class="toolbar-main">
-          <div class="search-bar">
+      <!-- Search & Classification Panel -->
+      <section class="filter-panel" aria-label="分类与搜索">
+        <div class="filter-top">
+          <div class="search-row">
             <div class="search-box">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="11" cy="11" r="8" />
@@ -131,34 +155,36 @@ export function renderAdminHtml(): string {
               <button id="btn-clear-prefix" class="btn btn-ghost hidden" type="button">重置</button>
             </form>
           </div>
-          <div class="toolbar-right">
-            <div class="segmented" role="group" aria-label="视图密度">
-              <button id="btn-view-normal" class="active" type="button">舒适</button>
-              <button id="btn-view-compact" type="button">紧凑</button>
-            </div>
-            <button id="btn-refresh" class="btn btn-secondary" type="button" title="刷新列表">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
-                <path d="M21 3v5h-5" />
-              </svg>
-              <span>刷新</span>
-            </button>
+          <button id="btn-refresh" class="btn btn-secondary" type="button" title="刷新列表">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+              <path d="M21 3v5h-5" />
+            </svg>
+            <span>刷新</span>
+          </button>
+        </div>
+
+        <div class="category-rows">
+          <div class="category-row">
+            <span class="category-label">目录</span>
+            <div id="folder-chips" class="chip-scroll"></div>
+          </div>
+          <div class="category-row">
+            <span class="category-label">格式</span>
+            <div id="format-chips" class="chip-scroll"></div>
           </div>
         </div>
 
-        <div class="toolbar-sub">
-          <div id="folder-chips" class="folder-chips"></div>
-          <div class="scope-meta">
-            <span id="scope-text">当前筛选范围：已加载图片（按 R2 游标分页，不会扫全桶）</span>
-            <strong id="loaded-count-badge" style="color:var(--text-secondary)">0 张</strong>
-          </div>
+        <div class="scope-row">
+          <span id="scope-text">文件名与格式筛选作用于当前已加载项；查深层目录请用 R2 前缀查询（游标分页，不扫全桶）</span>
+          <strong id="loaded-count-badge" style="color:var(--text-secondary)">0 张</strong>
         </div>
       </section>
 
-      <!-- Gallery -->
-      <section aria-label="图片列表">
+      <!-- Waterfall Masonry Gallery -->
+      <section aria-label="图片瀑布流">
         <div id="gallery-error" class="alert alert-error hidden"></div>
-        <div id="gallery-grid" class="gallery-grid"></div>
+        <div id="masonry-grid" class="masonry-grid"></div>
         <div id="empty-state" class="empty-state hidden">
           <h3 id="empty-title">图库里还没有图片</h3>
           <p id="empty-desc">点击「上传图片」、拖入文件，或直接 Ctrl/⌘+V 粘贴截图即可上传。</p>
@@ -245,14 +271,16 @@ export function renderAdminHtml(): string {
   <script>
     (function () {
       const PAGE_SIZE = 24;
-      const THUMB_MAX_DIM = 480;
-      const THUMB_QUALITY = 0.78;
+      const THUMB_MAX_DIM = 560;
+      const THUMB_QUALITY = 0.80;
+      const SKELETON_HEIGHTS = [210, 270, 175, 245, 195, 290, 180, 230];
+      const VALID_THEMES = ['paper', 'frost', 'citrus', 'fir', 'cyber'];
 
       const ICONS = {
-        copy: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
-        check: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
-        open: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>',
-        trash: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
+        copy: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+        check: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+        open: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>',
+        trash: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
       };
 
       const state = {
@@ -261,9 +289,11 @@ export function renderAdminHtml(): string {
         cursor: null,
         hasMore: false,
         prefix: '',
+        rootOnly: false,
+        formatFilter: 'all',
         filterText: '',
-        compact: false,
         loading: false,
+        colCount: 4,
         deleteTarget: null,
         lightboxIndex: -1,
         uploads: [],
@@ -277,6 +307,7 @@ export function renderAdminHtml(): string {
       const loginSubmit = document.getElementById('login-submit');
       const btnToggleLoginEye = document.getElementById('btn-toggle-login-eye');
 
+      const themeSwitcher = document.getElementById('theme-switcher');
       const globalDragOverlay = document.getElementById('global-drag-overlay');
       const uploadPanel = document.getElementById('upload-panel');
       const dropzone = document.getElementById('dropzone');
@@ -295,14 +326,13 @@ export function renderAdminHtml(): string {
       const btnClearPrefix = document.getElementById('btn-clear-prefix');
       const filterInput = document.getElementById('filter-input');
       const btnRefresh = document.getElementById('btn-refresh');
-      const btnViewNormal = document.getElementById('btn-view-normal');
-      const btnViewCompact = document.getElementById('btn-view-compact');
       const folderChipsEl = document.getElementById('folder-chips');
+      const formatChipsEl = document.getElementById('format-chips');
       const scopeText = document.getElementById('scope-text');
       const loadedCountBadge = document.getElementById('loaded-count-badge');
 
       const galleryError = document.getElementById('gallery-error');
-      const galleryGrid = document.getElementById('gallery-grid');
+      const masonryGrid = document.getElementById('masonry-grid');
       const emptyState = document.getElementById('empty-state');
       const emptyTitle = document.getElementById('empty-title');
       const emptyDesc = document.getElementById('empty-desc');
@@ -338,6 +368,32 @@ export function renderAdminHtml(): string {
       const lightboxNext = document.getElementById('lightbox-next');
       const toastContainer = document.getElementById('toast-container');
 
+      // Theme Management
+      function applyTheme(theme) {
+        const next = VALID_THEMES.includes(theme) ? theme : 'paper';
+        document.documentElement.setAttribute('data-theme', next);
+        try { localStorage.setItem('iw_theme', next); } catch {}
+        themeSwitcher.querySelectorAll('.theme-pill').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.themeVal === next);
+        });
+      }
+
+      themeSwitcher.addEventListener('click', (e) => {
+        const btn = e.target.closest('.theme-pill');
+        if (!btn) return;
+        applyTheme(btn.dataset.themeVal);
+      });
+
+      applyTheme(document.documentElement.getAttribute('data-theme') || 'paper');
+
+      function computeColumnCount() {
+        const w = window.innerWidth;
+        if (w < 640) return 2;
+        if (w < 980) return 3;
+        if (w < 1320) return 4;
+        return 5;
+      }
+
       function showToast(message, type) {
         const el = document.createElement('div');
         el.className = 'toast' + (type ? ' toast-' + type : '');
@@ -366,6 +422,18 @@ export function renderAdminHtml(): string {
         const idx = key.lastIndexOf('/');
         if (idx === -1) return { folder: '', name: key };
         return { folder: key.slice(0, idx), name: key.slice(idx + 1) };
+      }
+
+      function getFormatTag(item) {
+        const dot = item.name.lastIndexOf('.');
+        const ext = dot !== -1 ? item.name.slice(dot + 1).toLowerCase() : '';
+        if (ext === 'jpeg' || ext === 'jpg' || ext === 'jfif') return 'JPG';
+        if (ext === 'png' || ext === 'apng') return 'PNG';
+        if (ext === 'webp') return 'WebP';
+        if (ext === 'gif') return 'GIF';
+        if (ext === 'svg') return 'SVG';
+        if (ext === 'avif') return 'AVIF';
+        return ext ? ext.toUpperCase() : '其他';
       }
 
       function toFullUrl(relativeUrl) {
@@ -498,10 +566,10 @@ export function renderAdminHtml(): string {
       let activeBackfills = 0;
       const inFlightKeys = new Set();
 
-      function enqueueBackfill(item, imgEl, skeletonEl, badgeEl) {
+      function enqueueBackfill(item, boxEl, imgEl, skeletonEl, badgeEl) {
         if (inFlightKeys.has(item.key)) return;
         inFlightKeys.add(item.key);
-        backfillQueue.push({ item, imgEl, skeletonEl, badgeEl });
+        backfillQueue.push({ item, boxEl, imgEl, skeletonEl, badgeEl });
         pumpBackfillQueue();
       }
 
@@ -517,7 +585,7 @@ export function renderAdminHtml(): string {
         }
       }
 
-      async function runBackfill({ item, imgEl, skeletonEl, badgeEl }) {
+      async function runBackfill({ item, boxEl, imgEl, skeletonEl, badgeEl }) {
         try {
           badgeEl.textContent = '生成缩略图…';
           badgeEl.classList.remove('hidden');
@@ -530,6 +598,7 @@ export function renderAdminHtml(): string {
           if (thumbBlob && thumbBlob.size > 0 && thumbBlob.size < origBlob.size) {
             const localUrl = URL.createObjectURL(thumbBlob);
             imgEl.onload = () => {
+              boxEl.classList.add('is-loaded');
               imgEl.classList.add('loaded');
               skeletonEl.classList.add('hidden');
               badgeEl.classList.add('hidden');
@@ -545,6 +614,7 @@ export function renderAdminHtml(): string {
           } else {
             const fallbackUrl = URL.createObjectURL(origBlob);
             imgEl.onload = () => {
+              boxEl.classList.add('is-loaded');
               imgEl.classList.add('loaded');
               skeletonEl.classList.add('hidden');
               badgeEl.classList.add('hidden');
@@ -573,106 +643,279 @@ export function renderAdminHtml(): string {
               if (!item) continue;
               loadCardThumb(
                 item,
+                box,
                 box.querySelector('img'),
                 box.querySelector('.thumb-skeleton'),
                 box.querySelector('.thumb-badge')
               );
             }
           },
-          { rootMargin: '180px 0px' }
+          { rootMargin: '220px 0px' }
         );
         return thumbObserver;
       }
 
-      function loadCardThumb(item, imgEl, skeletonEl, badgeEl) {
+      function loadCardThumb(item, boxEl, imgEl, skeletonEl, badgeEl) {
         imgEl.onload = () => {
+          boxEl.classList.add('is-loaded');
           imgEl.classList.add('loaded');
           skeletonEl.classList.add('hidden');
           badgeEl.classList.add('hidden');
         };
         imgEl.onerror = () => {
           imgEl.onerror = null;
-          enqueueBackfill(item, imgEl, skeletonEl, badgeEl);
+          enqueueBackfill(item, boxEl, imgEl, skeletonEl, badgeEl);
         };
         imgEl.src = item.thumbUrl;
       }
 
-      function renderFolderChips() {
-        const topDirs = new Set();
+      // Classification Chips (Directory + Format)
+      function renderCategoryChips() {
+        const dirCounts = new Map();
+        let rootCount = 0;
+        const fmtCounts = new Map();
+
         for (const item of state.items) {
-          const idx = item.key.indexOf('/');
-          if (idx > 0) topDirs.add(item.key.slice(0, idx) + '/');
-        }
-        if (state.prefix && state.prefix.endsWith('/')) {
-          topDirs.add(state.prefix);
+          const slashIdx = item.key.indexOf('/');
+          if (slashIdx > 0) {
+            const dir = item.key.slice(0, slashIdx) + '/';
+            dirCounts.set(dir, (dirCounts.get(dir) || 0) + 1);
+          } else {
+            rootCount++;
+          }
+          const fmt = getFormatTag(item);
+          fmtCounts.set(fmt, (fmtCounts.get(fmt) || 0) + 1);
         }
 
+        if (state.prefix && state.prefix.endsWith('/') && !dirCounts.has(state.prefix)) {
+          dirCounts.set(state.prefix, 0);
+        }
+
+        // Directory chips
         folderChipsEl.innerHTML = '';
-        const allChip = document.createElement('button');
-        allChip.type = 'button';
-        allChip.className = 'chip' + (!state.prefix ? ' active' : '');
-        allChip.textContent = '全部图片';
-        allChip.addEventListener('click', () => {
-          if (!state.prefix) return;
-          state.prefix = '';
-          prefixInput.value = '';
-          loadImages(true);
-        });
-        folderChipsEl.appendChild(allChip);
+        const makeChip = (label, count, active, onClick) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'chip' + (active ? ' active' : '');
+          btn.innerHTML =
+            '<span>' + label + '</span>' +
+            (typeof count === 'number' ? '<span class="chip-count">' + count + '</span>' : '');
+          btn.addEventListener('click', onClick);
+          return btn;
+        };
 
-        for (const dir of Array.from(topDirs).sort().slice(0, 12)) {
-          const chip = document.createElement('button');
-          chip.type = 'button';
-          chip.className = 'chip' + (state.prefix === dir ? ' active' : '');
-          chip.textContent = dir.replace(/\\/+$/, '');
-          chip.addEventListener('click', () => {
-            state.prefix = dir;
-            prefixInput.value = dir;
-            loadImages(true);
-          });
-          folderChipsEl.appendChild(chip);
+        folderChipsEl.appendChild(
+          makeChip('全部', state.items.length, !state.prefix && !state.rootOnly, () => {
+            state.rootOnly = false;
+            if (state.prefix) {
+              state.prefix = '';
+              prefixInput.value = '';
+              loadImages(true);
+            } else {
+              renderGallery();
+            }
+          })
+        );
+
+        if (rootCount > 0 && !state.prefix) {
+          folderChipsEl.appendChild(
+            makeChip('根目录', rootCount, state.rootOnly, () => {
+              state.rootOnly = true;
+              renderGallery();
+            })
+          );
+        }
+
+        for (const [dir, count] of Array.from(dirCounts.entries()).sort((a, b) => a[0].localeCompare(b[0]))) {
+          folderChipsEl.appendChild(
+            makeChip(dir.replace(/\\/+$/, ''), count, state.prefix === dir, () => {
+              state.rootOnly = false;
+              state.prefix = dir;
+              prefixInput.value = dir;
+              loadImages(true);
+            })
+          );
+        }
+
+        // Format chips
+        formatChipsEl.innerHTML = '';
+        formatChipsEl.appendChild(
+          makeChip('全部格式', state.items.length, state.formatFilter === 'all', () => {
+            state.formatFilter = 'all';
+            renderGallery();
+          })
+        );
+
+        const formatOrder = ['JPG', 'PNG', 'WebP', 'GIF', 'SVG', 'AVIF'];
+        const formats = Array.from(fmtCounts.keys()).sort((a, b) => {
+          const ia = formatOrder.indexOf(a);
+          const ib = formatOrder.indexOf(b);
+          if (ia !== -1 && ib !== -1) return ia - ib;
+          if (ia !== -1) return -1;
+          if (ib !== -1) return 1;
+          return a.localeCompare(b);
+        });
+
+        for (const fmt of formats) {
+          formatChipsEl.appendChild(
+            makeChip(fmt, fmtCounts.get(fmt), state.formatFilter === fmt, () => {
+              state.formatFilter = fmt;
+              renderGallery();
+            })
+          );
         }
       }
 
       function updateScopeHint(filteredCount) {
         const total = state.items.length;
-        loadedCountBadge.textContent =
-          state.filterText.trim()
-            ? '命中 ' + filteredCount + ' / 已加载 ' + total + ' 张'
-            : '已加载 ' + total + ' 张';
+        const isFiltering =
+          Boolean(state.filterText.trim()) || state.formatFilter !== 'all' || state.rootOnly;
+
+        loadedCountBadge.textContent = isFiltering
+          ? '命中 ' + filteredCount + ' / 已加载 ' + total + ' 张'
+          : '已加载 ' + total + ' 张';
 
         if (state.prefix) {
-          scopeText.textContent = 'R2 前缀「' + state.prefix + '」· 文件名筛选仅作用于当前已加载项';
+          scopeText.textContent = 'R2 前缀「' + state.prefix + '」· 文件名与格式筛选作用于当前已加载项';
           btnClearPrefix.classList.remove('hidden');
         } else {
-          scopeText.textContent = '文件名筛选仅作用于当前已加载项；查深层目录请用 R2 前缀查询（游标分页，不扫全桶）';
+          scopeText.textContent = '文件名与格式筛选作用于当前已加载项；查深层目录请用 R2 前缀查询（游标分页，不扫全桶）';
           btnClearPrefix.classList.add('hidden');
         }
       }
 
-      function renderSkeletons(count) {
-        galleryGrid.innerHTML = '';
+      // Waterfall Skeleton Flow
+      function renderWaterfallSkeletons(count) {
+        const colsCount = computeColumnCount();
+        state.colCount = colsCount;
+        masonryGrid.innerHTML = '';
+        const cols = [];
+        for (let c = 0; c < colsCount; c++) {
+          const col = document.createElement('div');
+          col.className = 'masonry-col';
+          masonryGrid.appendChild(col);
+          cols.push(col);
+        }
+
         for (let i = 0; i < count; i++) {
+          const h = SKELETON_HEIGHTS[i % SKELETON_HEIGHTS.length];
           const card = document.createElement('div');
           card.className = 'img-card';
           card.innerHTML =
-            '<div class="thumb-box"><div class="thumb-skeleton"></div></div>' +
-            '<div class="card-body"><div class="card-title" style="color:transparent;background:#eef2f6;border-radius:6px;width:72%">loading</div><div class="card-meta" style="color:transparent;background:#f1f5f9;border-radius:6px;width:45%">0 KB</div></div>';
-          galleryGrid.appendChild(card);
+            '<div class="thumb-box" style="height:' + h + 'px"><div class="thumb-skeleton"></div></div>' +
+            '<div class="card-body">' +
+              '<div class="skeleton-line" style="width:74%"></div>' +
+              '<div class="skeleton-line" style="width:46%;height:10px"></div>' +
+            '</div>';
+          cols[i % colsCount].appendChild(card);
         }
+      }
+
+      function buildImageCard(item, index) {
+        const { folder, name } = splitFolderAndName(item.key);
+        const fmt = getFormatTag(item);
+        const card = document.createElement('article');
+        card.className = 'img-card';
+        card.dataset.key = item.key;
+
+        const thumbBox = document.createElement('div');
+        thumbBox.className = 'thumb-box';
+        thumbBox.style.height = SKELETON_HEIGHTS[index % SKELETON_HEIGHTS.length] + 'px';
+        thumbBox.dataset.key = item.key;
+        thumbBox.title = '点击预览原图';
+        thumbBox.addEventListener('click', () => openLightbox(index));
+
+        const skeleton = document.createElement('div');
+        skeleton.className = 'thumb-skeleton';
+        const img = document.createElement('img');
+        img.alt = item.key;
+        img.decoding = 'async';
+        const badge = document.createElement('span');
+        badge.className = 'thumb-badge hidden';
+
+        const topTags = document.createElement('div');
+        topTags.className = 'thumb-top-tags';
+        if (folder) {
+          const folderPill = document.createElement('span');
+          folderPill.className = 'thumb-pill';
+          folderPill.textContent = folder;
+          topTags.appendChild(folderPill);
+        } else {
+          topTags.appendChild(document.createElement('span'));
+        }
+        const fmtPill = document.createElement('span');
+        fmtPill.className = 'thumb-pill';
+        fmtPill.textContent = fmt;
+        topTags.appendChild(fmtPill);
+
+        thumbBox.append(skeleton, img, topTags, badge);
+
+        const body = document.createElement('div');
+        body.className = 'card-body';
+
+        const title = document.createElement('div');
+        title.className = 'card-title';
+        title.textContent = name;
+        title.title = item.key;
+
+        const meta = document.createElement('div');
+        meta.className = 'card-meta';
+        meta.innerHTML =
+          '<span>' + formatBytes(item.size) + '</span>' +
+          '<span>' + formatDate(item.uploaded) + '</span>';
+
+        const actions = document.createElement('div');
+        actions.className = 'card-actions';
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'btn btn-soft btn-copy-main';
+        copyBtn.innerHTML = ICONS.copy + '<span>复制直链</span>';
+        copyBtn.addEventListener('click', () => copyDirectUrl(item, copyBtn));
+
+        const mdBtn = document.createElement('button');
+        mdBtn.type = 'button';
+        mdBtn.className = 'icon-action md-btn';
+        mdBtn.textContent = 'MD';
+        mdBtn.title = '复制 Markdown 图片语法';
+        mdBtn.addEventListener('click', () => copyMarkdown(item));
+
+        const openBtn = document.createElement('a');
+        openBtn.className = 'icon-action';
+        openBtn.innerHTML = ICONS.open;
+        openBtn.title = '新标签打开原图';
+        openBtn.setAttribute('aria-label', '打开原图');
+        openBtn.href = item.url;
+        openBtn.target = '_blank';
+        openBtn.rel = 'noopener';
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'icon-action danger';
+        delBtn.innerHTML = ICONS.trash;
+        delBtn.title = '删除图片';
+        delBtn.setAttribute('aria-label', '删除图片');
+        delBtn.addEventListener('click', () => openDeleteModal(item));
+
+        actions.append(copyBtn, mdBtn, openBtn, delBtn);
+        body.append(title, meta, actions);
+        card.append(thumbBox, body);
+        return { card, thumbBox };
       }
 
       function renderGallery() {
         const q = state.filterText.trim().toLowerCase();
-        const visible = q
-          ? state.items.filter((item) => item.key.toLowerCase().includes(q))
-          : state.items;
+        const visible = state.items.filter((item) => {
+          if (state.rootOnly && item.key.includes('/')) return false;
+          if (state.formatFilter !== 'all' && getFormatTag(item) !== state.formatFilter) return false;
+          if (q && !item.key.toLowerCase().includes(q)) return false;
+          return true;
+        });
 
         state.visibleItems = visible;
-        renderFolderChips();
+        renderCategoryChips();
         updateScopeHint(visible.length);
-        galleryGrid.className = 'gallery-grid' + (state.compact ? ' compact' : '');
-        galleryGrid.innerHTML = '';
+        masonryGrid.innerHTML = '';
 
         if (visible.length === 0) {
           emptyState.classList.remove('hidden');
@@ -682,99 +925,26 @@ export function renderAdminHtml(): string {
             btnEmptyUpload.classList.remove('hidden');
           } else {
             emptyTitle.textContent = '没有找到匹配的图片';
-            emptyDesc.textContent = '可以清空筛选关键词、切换目录，或点击下方加载更多。';
+            emptyDesc.textContent = '可以清空筛选词、切换目录或格式分类，也可以点击下方加载更多。';
             btnEmptyUpload.classList.add('hidden');
           }
         } else {
           emptyState.classList.add('hidden');
+          const colsCount = computeColumnCount();
+          state.colCount = colsCount;
+          const cols = [];
+          for (let c = 0; c < colsCount; c++) {
+            const col = document.createElement('div');
+            col.className = 'masonry-col';
+            masonryGrid.appendChild(col);
+            cols.push(col);
+          }
+
           const observer = getThumbObserver();
-
           visible.forEach((item, index) => {
-            const { folder, name } = splitFolderAndName(item.key);
-            const card = document.createElement('article');
-            card.className = 'img-card';
-            card.dataset.key = item.key;
-
-            const thumbBox = document.createElement('div');
-            thumbBox.className = 'thumb-box';
-            thumbBox.dataset.key = item.key;
-            thumbBox.title = '点击预览原图';
-            thumbBox.addEventListener('click', () => openLightbox(index));
-
-            const skeleton = document.createElement('div');
-            skeleton.className = 'thumb-skeleton';
-            const img = document.createElement('img');
-            img.alt = item.key;
-            img.decoding = 'async';
-            const badge = document.createElement('span');
-            badge.className = 'thumb-badge hidden';
-
-            thumbBox.append(skeleton, img, badge);
-            if (folder) {
-              const pill = document.createElement('span');
-              pill.className = 'thumb-folder-pill';
-              pill.textContent = folder;
-              pill.title = folder;
-              thumbBox.appendChild(pill);
-            }
+            const { card, thumbBox } = buildImageCard(item, index);
+            cols[index % colsCount].appendChild(card);
             observer.observe(thumbBox);
-
-            const body = document.createElement('div');
-            body.className = 'card-body';
-
-            const header = document.createElement('div');
-            header.className = 'card-header';
-
-            const title = document.createElement('div');
-            title.className = 'card-title';
-            title.textContent = name;
-            title.title = item.key;
-
-            const meta = document.createElement('div');
-            meta.className = 'card-meta';
-            meta.innerHTML =
-              '<span>' + formatBytes(item.size) + '</span>' +
-              '<span>' + formatDate(item.uploaded) + '</span>';
-
-            header.append(title, meta);
-
-            const actions = document.createElement('div');
-            actions.className = 'card-actions';
-
-            const copyBtn = document.createElement('button');
-            copyBtn.type = 'button';
-            copyBtn.className = 'btn btn-soft btn-copy-main';
-            copyBtn.innerHTML = ICONS.copy + '<span>复制直链</span>';
-            copyBtn.addEventListener('click', () => copyDirectUrl(item, copyBtn));
-
-            const mdBtn = document.createElement('button');
-            mdBtn.type = 'button';
-            mdBtn.className = 'icon-action md-btn';
-            mdBtn.textContent = 'MD';
-            mdBtn.title = '复制 Markdown 图片语法';
-            mdBtn.addEventListener('click', () => copyMarkdown(item));
-
-            const openBtn = document.createElement('a');
-            openBtn.className = 'icon-action';
-            openBtn.innerHTML = ICONS.open;
-            openBtn.title = '新标签打开原图';
-            openBtn.setAttribute('aria-label', '打开原图');
-            openBtn.href = item.url;
-            openBtn.target = '_blank';
-            openBtn.rel = 'noopener';
-
-            const delBtn = document.createElement('button');
-            delBtn.type = 'button';
-            delBtn.className = 'icon-action danger';
-            delBtn.innerHTML = ICONS.trash;
-            delBtn.title = '删除图片';
-            delBtn.setAttribute('aria-label', '删除图片');
-            delBtn.addEventListener('click', () => openDeleteModal(item));
-
-            actions.append(copyBtn, mdBtn, openBtn, delBtn);
-            body.append(header, actions);
-            card.append(thumbBox, body);
-            galleryGrid.appendChild(card);
           });
         }
 
@@ -787,6 +957,17 @@ export function renderAdminHtml(): string {
         }
       }
 
+      let resizeTimer = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          const nextCols = computeColumnCount();
+          if (nextCols !== state.colCount && !appView.classList.contains('hidden') && !state.loading) {
+            renderGallery();
+          }
+        }, 160);
+      });
+
       async function loadImages(reset) {
         if (state.loading) return;
         state.loading = true;
@@ -796,7 +977,7 @@ export function renderAdminHtml(): string {
           state.items = [];
           state.cursor = null;
           state.hasMore = false;
-          renderSkeletons(8);
+          renderWaterfallSkeletons(10);
           emptyState.classList.add('hidden');
           btnLoadMore.classList.add('hidden');
         } else {
@@ -821,7 +1002,7 @@ export function renderAdminHtml(): string {
           if (err && err.message !== 'UNAUTHORIZED') {
             galleryError.textContent = err.message || '加载图片列表失败，请重试';
             galleryError.classList.remove('hidden');
-            if (reset) galleryGrid.innerHTML = '';
+            if (reset) masonryGrid.innerHTML = '';
           }
         } finally {
           state.loading = false;
@@ -858,8 +1039,6 @@ export function renderAdminHtml(): string {
           const top = document.createElement('div');
           top.className = 'upload-item-top';
 
-          const info = document.createElement('div');
-          info.className = 'upload-item-info';
           const textWrap = document.createElement('div');
           const nameEl = document.createElement('div');
           nameEl.className = 'upload-item-name';
@@ -868,7 +1047,6 @@ export function renderAdminHtml(): string {
           metaEl.className = 'upload-item-meta';
           metaEl.textContent = formatBytes(task.file.size) + (task.note ? ' · ' + task.note : '');
           textWrap.append(nameEl, metaEl);
-          info.appendChild(textWrap);
 
           const statusEl = document.createElement('span');
           statusEl.className = 'upload-status status-' + task.status;
@@ -877,7 +1055,7 @@ export function renderAdminHtml(): string {
           else if (task.status === 'conflict') statusEl.textContent = '同名冲突（未覆盖）';
           else statusEl.textContent = '上传失败';
 
-          top.append(info, statusEl);
+          top.append(textWrap, statusEl);
           el.appendChild(top);
 
           if (task.status === 'uploading') {
@@ -1122,8 +1300,7 @@ export function renderAdminHtml(): string {
 
       // Events
       btnToggleLoginEye.addEventListener('click', () => {
-        const isPwd = loginKeyInput.type === 'password';
-        loginKeyInput.type = isPwd ? 'text' : 'password';
+        loginKeyInput.type = loginKeyInput.type === 'password' ? 'text' : 'password';
       });
 
       loginForm.addEventListener('submit', async (e) => {
@@ -1181,7 +1358,6 @@ export function renderAdminHtml(): string {
         }
       });
 
-      // Global drag-and-drop anywhere on the page when logged in
       let dragDepth = 0;
       window.addEventListener('dragenter', (e) => {
         if (appView.classList.contains('hidden')) return;
@@ -1214,7 +1390,6 @@ export function renderAdminHtml(): string {
         }
       });
 
-      // Paste screenshot upload (Ctrl/Cmd + V)
       window.addEventListener('paste', (e) => {
         if (appView.classList.contains('hidden')) return;
         const activeTag = document.activeElement && document.activeElement.tagName;
@@ -1251,6 +1426,7 @@ export function renderAdminHtml(): string {
 
       prefixForm.addEventListener('submit', (e) => {
         e.preventDefault();
+        state.rootOnly = false;
         state.prefix = prefixInput.value.trim().replace(/^\\/+/, '');
         loadImages(true);
       });
@@ -1258,26 +1434,13 @@ export function renderAdminHtml(): string {
       btnClearPrefix.addEventListener('click', () => {
         prefixInput.value = '';
         state.prefix = '';
+        state.rootOnly = false;
         loadImages(true);
       });
 
       filterInput.addEventListener('input', () => {
         state.filterText = filterInput.value;
         renderGallery();
-      });
-
-      btnViewNormal.addEventListener('click', () => {
-        state.compact = false;
-        btnViewNormal.classList.add('active');
-        btnViewCompact.classList.remove('active');
-        galleryGrid.classList.remove('compact');
-      });
-
-      btnViewCompact.addEventListener('click', () => {
-        state.compact = true;
-        btnViewCompact.classList.add('active');
-        btnViewNormal.classList.remove('active');
-        galleryGrid.classList.add('compact');
       });
 
       btnRefresh.addEventListener('click', () => loadImages(true));
