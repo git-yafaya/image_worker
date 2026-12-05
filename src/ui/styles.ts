@@ -461,9 +461,10 @@ body.selecting .tray { visibility: hidden; }
   position: absolute; inset: -60px; background-position: center; background-size: cover;
   filter: blur(48px) saturate(1.4) brightness(.42); transform: scale(1.1);
 }
-.lb-stage { position: relative; flex: 1; display: grid; place-items: center; min-height: 0; padding: 60px 76px 8px; }
+/* 用 flex 而不是 grid 居中: grid 的 auto 行会让 max-height: 100% 失效, 竖长图被裁掉一半 */
+.lb-stage { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; padding: 60px 76px 8px; }
 .lb-stage img {
-  max-width: 100%; max-height: 100%; border-radius: 6px; object-fit: contain;
+  min-width: 0; min-height: 0; max-width: 100%; max-height: 100%; border-radius: 6px; object-fit: contain;
   box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .7); transform: scale(.98); transition: transform .2s;
 }
 .lightbox.open .lb-stage img { transform: none; }

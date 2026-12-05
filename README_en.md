@@ -1,8 +1,12 @@
+<div align="center">
+
 # image-worker
 
-[中文](README.md) | English
+[中文](README.md) | English | [Changelog](NOTICE.md)
 
 [![Release](https://img.shields.io/github/v/release/git-yafaya/image_worker)](https://github.com/git-yafaya/image_worker/releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) ![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers%20%2B%20R2-F38020?logo=cloudflare&logoColor=white)
+
+</div>
 
 A personal image host and image management console on Cloudflare Workers + R2. It needs only one R2 bucket and one Secret, runs on the free plan, and does not use KV, D1 or Cloudflare Images.
 

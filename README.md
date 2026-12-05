@@ -1,8 +1,12 @@
+<div align="center">
+
 # image-worker
 
-中文 | [English](README_en.md)
+中文 | [English](README_en.md) | [更新公告](NOTICE.md)
 
 [![Release](https://img.shields.io/github/v/release/git-yafaya/image_worker)](https://github.com/git-yafaya/image_worker/releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) ![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers%20%2B%20R2-F38020?logo=cloudflare&logoColor=white)
+
+</div>
 
 基于 Cloudflare Workers + R2 的个人图床和图片管理后台。只需要一个 R2 桶和一个 Secret，免费套餐即可运行，不依赖 KV、D1 或 Cloudflare Images。
 
