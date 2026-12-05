@@ -5,7 +5,6 @@ import { icon } from './icons';
 const CLIENT_ICONS = {
   check: icon('check', 14),
   link: icon('link', 13),
-  folder: icon('folder', 18),
   retry: icon('retry', 14),
 };
 
@@ -35,6 +34,9 @@ export const ADMIN_SCRIPT = String.raw`
   const loginSubmit = $('login-submit');
   const authError = $('auth-error');
   const crumbsEl = $('crumbs');
+  const topbar = document.querySelector('.topbar');
+  const heroTitle = $('hero-title');
+  const heroMeta = $('hero-meta');
   const filterInput = $('filter-input');
   const viewSeg = $('view-seg');
   const btnSelect = $('btn-select');
@@ -278,8 +280,11 @@ export const ADMIN_SCRIPT = String.raw`
     cards.forEach((card) => card.remove());
     cards.clear();
     foldersEl.textContent = '';
+    folderTiles.clear();
     emptyEl.classList.add('hidden');
+    window.scrollTo(0, 0);
     renderCrumbs();
+    renderHero();
     showSkeletons();
     load(true);
   }
@@ -337,6 +342,7 @@ export const ADMIN_SCRIPT = String.raw`
 
   function render() {
     renderCrumbs();
+    renderHero();
     renderFolders();
     renderGrid();
     const nothing = !state.loading && !state.items.length && !state.folders.length;
@@ -365,24 +371,97 @@ export const ADMIN_SCRIPT = String.raw`
       crumbsEl.appendChild(el('span', 'crumb-sep', '/'));
       add(part, acc, i === parts.length - 1);
     });
-    if (state.items.length) {
-      crumbsEl.appendChild(el('span', 'crumb-count', state.items.length + (state.hasMore ? '+' : '') + ' 张'));
-    }
     crumbsEl.scrollLeft = crumbsEl.scrollWidth;
   }
 
-  function renderFolders() {
-    foldersEl.textContent = '';
-    const list = visibleFolders();
-    foldersEl.classList.toggle('hidden', list.length === 0);
-    for (const prefix of list) {
-      const b = el('button', 'folder');
-      b.type = 'button';
-      b.dataset.prefix = prefix;
-      b.innerHTML = ICONS.folder;
-      b.appendChild(el('span', '', prefix.slice(state.prefix.length, -1)));
-      foldersEl.appendChild(b);
+  // 大标题: 当前文件夹名 + 张数/文件夹数
+  function renderHero() {
+    heroTitle.textContent = state.prefix.split('/').filter(Boolean).pop() || ROOT_LABEL;
+    const meta = [];
+    if (state.items.length) meta.push(state.items.length + (state.hasMore ? '+' : '') + ' 张');
+    if (state.folders.length) meta.push(state.folders.length + ' 个文件夹');
+    heroMeta.textContent = meta.join(' · ');
+    syncScroll();
+  }
+
+  // 滚动后顶栏起底色; 大标题滚出后, 面包屑末尾补上当前文件夹名
+  function syncScroll() {
+    document.body.classList.toggle('raised', window.scrollY > 4);
+    document.body.classList.toggle('titled', heroTitle.getBoundingClientRect().bottom < topbar.offsetHeight);
+  }
+  window.addEventListener('scroll', syncScroll, { passive: true });
+
+  // 文件夹画成一叠照片: 按 key 复用节点, 进入视野后再取前三张做封面
+  const folderTiles = new Map();
+  const coverObserver = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      coverObserver.unobserve(entry.target);
+      loadCovers(entry.target);
     }
+  }, { rootMargin: '300px 0px' });
+
+  function renderFolders() {
+    const list = visibleFolders();
+    const keep = new Set(list);
+    folderTiles.forEach((tile, prefix) => {
+      if (keep.has(prefix)) return;
+      tile.remove();
+      folderTiles.delete(prefix);
+    });
+    foldersEl.classList.toggle('hidden', list.length === 0);
+    let prev = null;
+    for (const prefix of list) {
+      let tile = folderTiles.get(prefix);
+      if (!tile) {
+        tile = buildFolder(prefix);
+        folderTiles.set(prefix, tile);
+      }
+      const expected = prev ? prev.nextSibling : foldersEl.firstChild;
+      if (expected !== tile) foldersEl.insertBefore(tile, expected);
+      prev = tile;
+    }
+  }
+  function buildFolder(prefix) {
+    const b = el('button', 'folder');
+    b.type = 'button';
+    b.dataset.prefix = prefix;
+    const pile = el('span', 'pile');
+    for (let i = 0; i < 3; i++) pile.appendChild(el('span', 'sheet'));
+    b.append(pile, el('span', 'folder-name', prefix.slice(state.prefix.length, -1)));
+    coverObserver.observe(b);
+    return b;
+  }
+  async function loadCovers(tile) {
+    let items;
+    try {
+      const data = await api('/api/admin/images?' + new URLSearchParams({ prefix: tile.dataset.prefix, limit: '3' }).toString());
+      items = data.items.filter((i) => i.contentType.startsWith('image/'));
+    } catch (err) {
+      return; // 封面只是装饰, 取不到就保持空白相纸
+    }
+    if (!tile.isConnected) return;
+    const sheets = tile.querySelectorAll('.sheet');
+    items.slice(0, 3).forEach((item, i) => {
+      const sheet = sheets[2 - i]; // 第一张放最上面
+      let img = sheet.querySelector('img');
+      if (img && img.dataset.key === item.key) return;
+      if (!img) {
+        img = el('img');
+        img.alt = '';
+        img.draggable = false;
+        img.decoding = 'async';
+        sheet.appendChild(img);
+      }
+      img.dataset.key = item.key;
+      img.onload = () => img.classList.add('loaded');
+      // shortcut: 没有缩略图时直接用原图当封面, 大图多的话可改为复用卡片的回填队列
+      img.onerror = () => {
+        img.onerror = () => img.remove();
+        img.src = item.url;
+      };
+      img.src = item.thumbUrl;
+    });
   }
 
   function showSkeletons() {
@@ -776,6 +855,8 @@ export const ADMIN_SCRIPT = String.raw`
     if (prefs.view === 'folders' && slash !== -1) {
       const folder = state.prefix + rest.slice(0, slash + 1);
       if (!state.folders.includes(folder)) state.folders = state.folders.concat(folder).sort();
+      const tile = folderTiles.get(folder);
+      if (tile) loadCovers(tile);
       return;
     }
     state.items = [item].concat(state.items.filter((i) => i.key !== item.key));
@@ -1106,7 +1187,6 @@ export const ADMIN_SCRIPT = String.raw`
   }
   crumbsEl.addEventListener('click', onPrefixClick);
   foldersEl.addEventListener('click', onPrefixClick);
-  $('btn-home').addEventListener('click', () => goTo(''));
 
   filterInput.addEventListener('input', () => {
     state.filter = filterInput.value;

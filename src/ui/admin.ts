@@ -101,7 +101,6 @@ export function renderAdminHtml(): string {
 
   <div id="app-view" class="hidden">
     <header class="topbar">
-      <button id="btn-home" class="mark" type="button" aria-label="回到图库首页">${icon('image', 17)}</button>
       <nav id="crumbs" class="crumbs" aria-label="当前位置"></nav>
       <div class="tools">
         <label class="search">${icon('search', 15)}<input id="filter-input" class="input" type="search" placeholder="筛选" aria-label="按文件名筛选已加载的图片" /></label>
@@ -122,11 +121,15 @@ export function renderAdminHtml(): string {
     </header>
 
     <main id="main" class="main">
+      <section class="hero">
+        <h1 id="hero-title" class="hero-title"></h1>
+        <p id="hero-meta" class="hero-meta"></p>
+      </section>
       <div id="gallery-error" class="alert gallery hidden" role="alert"></div>
       <div id="folders" class="folders"></div>
       <div id="grid" class="grid"></div>
       <div id="empty" class="empty hidden">
-        ${icon('image', 36)}
+        <div class="pile" aria-hidden="true"><span class="sheet"></span><span class="sheet"></span><span class="sheet">${icon('image', 26)}</span></div>
         <h3 id="empty-title">这里还没有图片</h3>
         <p>拖入图片，或粘贴截图</p>
         <button id="btn-empty-upload" class="btn btn-primary" type="button">${icon('upload')}选择图片</button>
