@@ -2,6 +2,8 @@
 
 中文 | [English](README_en.md)
 
+[![Release](https://img.shields.io/github/v/release/git-yafaya/image_worker)](https://github.com/git-yafaya/image_worker/releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) ![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers%20%2B%20R2-F38020?logo=cloudflare&logoColor=white)
+
 基于 Cloudflare Workers + R2 的个人图床和图片管理后台。只需要一个 R2 桶和一个 Secret，免费套餐即可运行，不依赖 KV、D1 或 Cloudflare Images。
 
 ## 功能
@@ -63,3 +65,7 @@ npm test
 
 **缩略图存在哪里，会被访客看到吗？**
 存在桶内的 `.image-worker/thumbs/`。访客访问 `.image-worker/` 下的路径一律返回 404，后台列表也会跳过这个目录。后台页面和接口都带 `Cache-Control: private, no-store`，不会进入公共缓存。
+
+## 许可证
+
+[MIT](LICENSE)

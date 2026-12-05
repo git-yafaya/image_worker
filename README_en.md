@@ -2,6 +2,8 @@
 
 [中文](README.md) | English
 
+[![Release](https://img.shields.io/github/v/release/git-yafaya/image_worker)](https://github.com/git-yafaya/image_worker/releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) ![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers%20%2B%20R2-F38020?logo=cloudflare&logoColor=white)
+
 A personal image host and image management console on Cloudflare Workers + R2. It needs only one R2 bucket and one Secret, runs on the free plan, and does not use KV, D1 or Cloudflare Images.
 
 ## Features
@@ -63,3 +65,7 @@ The free plan allows only 10 ms of CPU time per request, too little to resize la
 
 **Where are thumbnails stored, and can visitors see them?**
 They are stored under `.image-worker/thumbs/` in the bucket. Any visitor request under `.image-worker/` returns 404, and the console listing skips that folder. Console pages and APIs send `Cache-Control: private, no-store`, so they never enter a public cache.
+
+## License
+
+[MIT](LICENSE)
