@@ -1,5 +1,7 @@
 # image-worker
 
+中文 | [English](README_en.md)
+
 Cloudflare Workers + R2 个人图床与图片管理后台，面向 Cloudflare 免费套餐设计。
 
 ## 功能特点
