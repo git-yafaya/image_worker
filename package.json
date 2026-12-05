@@ -1,0 +1,18 @@
+{
+  "name": "image-worker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cloudflare Workers + R2 个人图床与图片管理后台",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "test": "node test/worker.test.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20261201.0",
+    "typescript": "^5.7.2",
+    "wrangler": "^4.50.0"
+  }
+}

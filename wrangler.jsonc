@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "image-worker",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-05",
+  "observability": {
+    "enabled": true
+  },
+  // R2 私有桶绑定：
+  // 1. "binding" 必须保持为 "IMAGE"（与源码中 env.IMAGE 一致）
+  // 2. 请将 "bucket_name" 改为你在 Cloudflare R2 中实际创建的桶名称
+  // 3. 管理员初始密钥 ADMIN 属于 Secret，请在 Cloudflare 后台配置，切勿写入本文件
+  "r2_buckets": [
+    {
+      "binding": "IMAGE",
+      "bucket_name": "image"
+    }
+  ]
+}

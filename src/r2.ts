@@ -1,0 +1,241 @@
+import type { ImageListItem } from './types';
+
+export const INTERNAL_PREFIX = '.image-worker/';
+// '/' is ASCII 47, '0' is ASCII 48, so '.image-worker0' jumps strictly past all '.image-worker/*' keys.
+export const INTERNAL_JUMP_AFTER = '.image-worker0';
+export const AUTH_CONFIG_KEY = '.image-worker/auth.json';
+export const THUMB_PREFIX = '.image-worker/thumbs/';
+
+const MIME_BY_EXT: Record<string, string> = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  jfif: 'image/jpeg',
+  png: 'image/png',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  avif: 'image/avif',
+  svg: 'image/svg+xml',
+  ico: 'image/x-icon',
+  bmp: 'image/bmp',
+  tif: 'image/tiff',
+  tiff: 'image/tiff',
+  heic: 'image/heic',
+  heif: 'image/heif',
+  apng: 'image/apng',
+  mp4: 'video/mp4',
+  webm: 'video/webm',
+  pdf: 'application/pdf',
+};
+
+export function isInternalKey(key: string): boolean {
+  return key === '.image-worker' || key.startsWith(INTERNAL_PREFIX);
+}
+
+export function guessContentType(key: string, existing?: string | null): string {
+  if (existing && existing.trim() && existing !== 'application/octet-stream') {
+    return existing;
+  }
+  const lastDot = key.lastIndexOf('.');
+  if (lastDot !== -1 && lastDot < key.length - 1) {
+    const ext = key.slice(lastDot + 1).toLowerCase();
+    if (MIME_BY_EXT[ext]) {
+      return MIME_BY_EXT[ext];
+    }
+  }
+  return existing || 'application/octet-stream';
+}
+
+export function encodeKeyToUrlPath(key: string): string {
+  return (
+    '/' +
+    key
+      .split('/')
+      .map((segment) => encodeURIComponent(segment))
+      .join('/')
+  );
+}
+
+export function decodePathnameToKey(pathname: string): {
+  decodedKey: string | null;
+  rawKey: string | null;
+} {
+  const raw = pathname.replace(/^\/+/, '');
+  if (!raw) {
+    return { decodedKey: null, rawKey: null };
+  }
+
+  const rawSegments = raw.split('/');
+  const decodedSegments: string[] = [];
+
+  for (const seg of rawSegments) {
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(seg);
+    } catch {
+      return { decodedKey: null, rawKey: null };
+    }
+    if (
+      !decoded ||
+      decoded === '.' ||
+      decoded === '..' ||
+      decoded.includes('\0') ||
+      decoded.includes('/') ||
+      decoded.includes('\\')
+    ) {
+      return { decodedKey: null, rawKey: null };
+    }
+    decodedSegments.push(decoded);
+  }
+
+  const decodedKey = decodedSegments.join('/');
+  if (isInternalKey(decodedKey) || isInternalKey(raw)) {
+    return { decodedKey: null, rawKey: null };
+  }
+
+  return { decodedKey, rawKey: raw };
+}
+
+export function normalizeUploadKey(rawPath: string): string | null {
+  const cleaned = rawPath.replace(/\\/g, '/').trim().replace(/^\/+|\/+$/g, '');
+  if (!cleaned || cleaned.length > 512) {
+    return null;
+  }
+
+  const segments = cleaned.split('/').filter((s) => s.length > 0);
+  if (segments.length === 0) {
+    return null;
+  }
+
+  for (const seg of segments) {
+    if (
+      seg === '.' ||
+      seg === '..' ||
+      seg.includes('\0') ||
+      /[\x00-\x1f\x7f]/.test(seg)
+    ) {
+      return null;
+    }
+  }
+
+  const normalized = segments.join('/');
+  if (isInternalKey(normalized)) {
+    return null;
+  }
+  return normalized;
+}
+
+export async function sha256Hex(input: string): Promise<string> {
+  const data = new TextEncoder().encode(input);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return [...new Uint8Array(digest)]
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+export function sanitizeEtag(etag?: string | null): string {
+  const raw = (etag || 'v0').replace(/[^a-zA-Z0-9_-]/g, '');
+  return raw.slice(0, 32) || 'v0';
+}
+
+export async function buildThumbKey(
+  key: string,
+  etag: string | null | undefined,
+  ext: 'webp' | 'jpg'
+): Promise<string> {
+  const hash = await sha256Hex(key);
+  const safeEtag = sanitizeEtag(etag);
+  return `${THUMB_PREFIX}${hash}__${safeEtag}.${ext}`;
+}
+
+export function buildThumbApiUrl(key: string, etag?: string | null): string {
+  const params = new URLSearchParams({
+    key,
+    v: sanitizeEtag(etag),
+  });
+  return `/api/admin/thumb?${params.toString()}`;
+}
+
+export function toImageListItem(obj: R2Object): ImageListItem {
+  const parts = obj.key.split('/');
+  const name = parts[parts.length - 1] || obj.key;
+  const contentType = guessContentType(obj.key, obj.httpMetadata?.contentType);
+  return {
+    key: obj.key,
+    name,
+    size: obj.size,
+    uploaded: obj.uploaded.toISOString(),
+    etag: obj.etag,
+    contentType,
+    url: encodeKeyToUrlPath(obj.key),
+    thumbUrl: buildThumbApiUrl(obj.key, obj.etag),
+  };
+}
+
+export async function listUserImages(
+  bucket: R2Bucket,
+  options: { limit: number; cursor?: string; prefix?: string }
+): Promise<{
+  items: ImageListItem[];
+  cursor: string | null;
+  hasMore: boolean;
+}> {
+  const limit = Math.min(Math.max(1, options.limit), 60);
+  const prefix = (options.prefix || '').replace(/^\/+/, '');
+
+  if (prefix && isInternalKey(prefix)) {
+    return { items: [], cursor: null, hasMore: false };
+  }
+
+  const items: ImageListItem[] = [];
+  let cursor = options.cursor || undefined;
+  let startAfter: string | undefined = undefined;
+  let hasMore = false;
+  let nextCursor: string | null = null;
+
+  // At most 3 iterations: before internal prefix -> jump over internal prefix -> done.
+  for (let round = 0; round < 3 && items.length < limit; round++) {
+    const remaining = limit - items.length;
+    const listOpts: R2ListOptions = {
+      limit: remaining,
+      include: ['httpMetadata'],
+    };
+    if (prefix) {
+      listOpts.prefix = prefix;
+    }
+    if (cursor) {
+      listOpts.cursor = cursor;
+    } else if (startAfter) {
+      listOpts.startAfter = startAfter;
+    }
+
+    const res = await bucket.list(listOpts);
+    let sawInternal = false;
+
+    for (const obj of res.objects) {
+      if (isInternalKey(obj.key)) {
+        sawInternal = true;
+        continue;
+      }
+      items.push(toImageListItem(obj));
+    }
+
+    if (sawInternal && !prefix) {
+      // Jump directly past all `.image-worker/*` keys in a single R2 list call.
+      cursor = undefined;
+      startAfter = INTERNAL_JUMP_AFTER;
+      hasMore = false;
+      nextCursor = null;
+      continue;
+    }
+
+    hasMore = res.truncated;
+    nextCursor = res.truncated ? res.cursor : null;
+    break;
+  }
+
+  return {
+    items,
+    cursor: nextCursor,
+    hasMore,
+  };
+}
