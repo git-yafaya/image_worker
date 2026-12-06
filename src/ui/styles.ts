@@ -139,12 +139,12 @@ body.raised .topbar {
   transition: background-color .15s, color .15s;
 }
 .crumb:hover, .crumb.drop-hover { background: var(--surface-hover); color: var(--text); }
-.crumb-sep { color: var(--text-muted); opacity: .5; transition: opacity .2s; }
-/* 当前文件夹名由大标题展示, 滚出视野后才出现在面包屑末尾 */
-.crumb[aria-current="page"] { color: var(--text); opacity: 0; pointer-events: none; transition: opacity .2s, background-color .15s, color .15s; }
-.crumb-sep:has(+ .crumb[aria-current="page"]) { opacity: 0; }
-body.titled .crumb[aria-current="page"] { opacity: 1; pointer-events: auto; }
-body.titled .crumb-sep:has(+ .crumb[aria-current="page"]) { opacity: .5; }
+.crumb-sep { color: var(--text-muted); opacity: .5; }
+/* 当前文件夹名就是页面标题 */
+.crumb[aria-current="page"] {
+  color: var(--text); pointer-events: none;
+  font-family: var(--font-display); font-size: 20px; font-weight: var(--title-weight); text-shadow: var(--title-shadow);
+}
 .tools { display: flex; align-items: center; gap: 6px; }
 .search { position: relative; width: 200px; }
 .search svg { position: absolute; top: 50%; left: 10px; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
@@ -195,15 +195,8 @@ body.titled .crumb-sep:has(+ .crumb[aria-current="page"]) { opacity: .5; }
 .swatch[aria-checked="true"] { box-shadow: 0 0 0 2px var(--accent); }
 
 /* ==================== Main ==================== */
-.main { max-width: 1680px; margin: 0 auto; padding: 0 20px 140px; min-height: calc(100vh - 60px); border-radius: 20px; transition: box-shadow .15s; }
+.main { max-width: 1680px; margin: 0 auto; padding: 8px 20px 140px; min-height: calc(100vh - 60px); border-radius: 20px; transition: box-shadow .15s; }
 body.dropping .main { box-shadow: inset 0 0 0 2px var(--accent); }
-
-.hero { padding: 20px 0 28px; }
-.hero-title {
-  margin: 0; font-family: var(--font-display); font-size: clamp(32px, 4.2vw, 52px); font-weight: var(--title-weight);
-  line-height: 1.12; letter-spacing: -.02em; text-shadow: var(--title-shadow); overflow-wrap: anywhere;
-}
-.hero-meta { min-height: 20px; margin: 10px 0 0; color: var(--text-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 
 .folders { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 26px 18px; margin-bottom: 36px; }
 .folder {
@@ -238,11 +231,11 @@ body.dropping .main { box-shadow: inset 0 0 0 2px var(--accent); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); grid-auto-rows: 1px; column-gap: 12px; }
 /* 月份标题横跨整行, 行跨度即高度 */
 .group-head {
-  grid-column: 1 / -1; grid-row-end: span 64; display: flex; flex-wrap: wrap; align-content: flex-end; align-items: baseline;
-  gap: 10px; margin: 0; padding-bottom: 14px;
-  font-family: var(--font-display); font-size: 20px; font-weight: var(--title-weight); text-shadow: var(--title-shadow);
+  grid-column: 1 / -1; grid-row-end: span 52; display: flex; flex-wrap: wrap; align-content: flex-end; align-items: baseline;
+  gap: 8px; margin: 0; padding-bottom: 10px;
+  font-family: var(--font-display); font-size: 16px; font-weight: var(--title-weight); text-shadow: var(--title-shadow);
 }
-.group-head:first-child { grid-row-end: span 44; }
+.group-head:first-child { grid-row-end: span 32; }
 .group-count { color: var(--text-muted); font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; font-size: 12px; font-weight: 400; text-shadow: none; }
 .card {
   position: relative; align-self: start; overflow: hidden; height: 220px;
@@ -428,12 +421,11 @@ body.selecting .tray { visibility: hidden; }
 }
 @media (max-width: 760px) {
   .topbar { flex-wrap: wrap; gap: 8px; padding: 10px 12px; }
-  .tools { flex-basis: 100%; order: -1; }
+  .crumbs, .tools { flex-basis: 100%; }
   .search { flex: 1; width: auto; }
   .btn-label { display: none; }
   #btn-upload { width: 34px; padding: 0; }
-  .main { padding: 0 12px 140px; }
-  .hero { padding: 6px 0 20px; }
+  .main { padding: 4px 12px 140px; }
   .folders { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 16px 8px; margin-bottom: 24px; }
   .folder-name { font-size: 12px; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); column-gap: 8px; }

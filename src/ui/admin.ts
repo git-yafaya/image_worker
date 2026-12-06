@@ -114,10 +114,6 @@ export function renderAdminHtml(): string {
     </header>
 
     <main id="main" class="main">
-      <section class="hero">
-        <h1 id="hero-title" class="hero-title"></h1>
-        <p id="hero-meta" class="hero-meta"></p>
-      </section>
       <div id="gallery-error" class="alert gallery hidden" role="alert"></div>
       <div id="folders" class="folders"></div>
       <div id="grid" class="grid"></div>

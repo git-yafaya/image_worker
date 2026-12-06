@@ -35,9 +35,6 @@ export const ADMIN_SCRIPT = String.raw`
   const loginSubmit = $('login-submit');
   const authError = $('auth-error');
   const crumbsEl = $('crumbs');
-  const topbar = document.querySelector('.topbar');
-  const heroTitle = $('hero-title');
-  const heroMeta = $('hero-meta');
   const filterInput = $('filter-input');
   const viewSeg = $('view-seg');
   const btnSelect = $('btn-select');
@@ -288,7 +285,6 @@ export const ADMIN_SCRIPT = String.raw`
     emptyEl.classList.add('hidden');
     window.scrollTo(0, 0);
     renderCrumbs();
-    renderHero();
     showSkeletons();
     load(true);
   }
@@ -352,7 +348,6 @@ export const ADMIN_SCRIPT = String.raw`
   function render() {
     if (prefs.view === 'flat') state.items.sort(byNewest);
     renderCrumbs();
-    renderHero();
     renderFolders();
     renderGrid();
     const nothing = !state.loading && !state.items.length && !state.folders.length;
@@ -384,22 +379,8 @@ export const ADMIN_SCRIPT = String.raw`
     crumbsEl.scrollLeft = crumbsEl.scrollWidth;
   }
 
-  // 大标题: 当前文件夹名 + 张数/文件夹数
-  function renderHero() {
-    heroTitle.textContent = state.prefix.split('/').filter(Boolean).pop() || ROOT_LABEL;
-    const meta = [];
-    if (state.items.length) meta.push(state.items.length + (state.hasMore ? '+' : '') + ' 张');
-    if (state.folders.length) meta.push(state.folders.length + ' 个文件夹');
-    heroMeta.textContent = meta.join(' · ');
-    syncScroll();
-  }
-
-  // 滚动后顶栏起底色; 大标题滚出后, 面包屑末尾补上当前文件夹名
-  function syncScroll() {
-    document.body.classList.toggle('raised', window.scrollY > 4);
-    document.body.classList.toggle('titled', heroTitle.getBoundingClientRect().bottom < topbar.offsetHeight);
-  }
-  window.addEventListener('scroll', syncScroll, { passive: true });
+  // 滚动后顶栏起底色
+  window.addEventListener('scroll', () => document.body.classList.toggle('raised', window.scrollY > 4), { passive: true });
 
   // 文件夹画成一叠照片: 按 key 复用节点, 进入视野后再取前三张做封面
   const folderTiles = new Map();
