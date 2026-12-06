@@ -2,14 +2,7 @@
 import { ADMIN_SCRIPT } from './admin-script';
 import { icon } from './icons';
 import { ADMIN_STYLES } from './styles';
-
-const THEMES = [
-  { id: 'paper', name: '纸本画册', color: '#b85a40' },
-  { id: 'frost', name: '雾凇雪下', color: '#4a7c9b' },
-  { id: 'citrus', name: '橙橘半夏', color: '#e06d2b' },
-  { id: 'fir', name: '冷杉海盐', color: '#2d6a56' },
-  { id: 'cyber', name: '赛博朋克', color: '#00e5ff' },
-];
+import { THEMES } from './theme';
 
 const PREF_GROUPS = [
   {
@@ -56,7 +49,7 @@ function renderMenu(): string {
   ).join('');
   const swatches = THEMES.map(
     (t) =>
-      `<button class="swatch" type="button" role="menuitemradio" data-theme-id="${t.id}" title="${t.name}" aria-label="${t.name}" style="background:${t.color}"></button>`
+      `<button class="swatch" type="button" role="menuitemradio" data-theme-id="${t.id}" title="${t.name}" aria-label="${t.name}" style="background:${t.accent}"></button>`
   ).join('');
   return `${groups}
           <div class="menu-label">主题</div>

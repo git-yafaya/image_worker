@@ -1,38 +1,11 @@
+import { THEME_CSS } from './theme';
+
 export const ADMIN_STYLES = `
 /* ==================== Themes ==================== */
-:root,
-[data-theme="paper"] {
-  color-scheme: light;
-  --bg: #f5f0e6;
-  --bg-accent: radial-gradient(960px 420px at 15% -10%, rgba(184, 90, 64, 0.08), transparent 62%);
-  --surface: #fffdf9;
-  --surface-subtle: #faf6ee;
-  --surface-hover: #f1eadf;
-  --surface-topbar: rgba(245, 240, 230, 0.86);
-  --text: #26211d;
-  --text-secondary: #5a5048;
-  --text-muted: #84786d;
-  --border: rgba(38, 33, 29, 0.09);
-  --border-strong: rgba(38, 33, 29, 0.17);
-  --accent: #b85a40;
-  --accent-hover: #9f4931;
-  --accent-soft: rgba(184, 90, 64, 0.11);
-  --accent-fg: #ffffff;
-  --chip-active-bg: #26211d;
-  --chip-active-fg: #fffdf9;
-  --checker-a: #efe9de;
-  --checker-b: #faf6ee;
-  --skeleton-a: #ede7dc;
-  --skeleton-b: #e2d9ca;
-  --danger: #c53030;
-  --danger-hover: #9b2c2c;
-  --danger-soft: rgba(197, 48, 48, 0.10);
-  --success: #2f7d4d;
-  --success-soft: rgba(47, 125, 77, 0.12);
-  --warn: #b45309;
-  --warn-soft: rgba(180, 83, 9, 0.12);
-  --card-shadow: 0 2px 10px -3px rgba(38, 33, 29, 0.06);
-  --card-hover-shadow: 0 14px 30px -12px rgba(38, 33, 29, 0.16);
+${THEME_CSS}
+
+/* 主题性格: 标题字体和底纹; 颜色只在这里做少量例外 */
+:root {
   --font-display: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", Georgia, serif;
   --title-weight: 700;
   --title-shadow: none;
@@ -41,151 +14,25 @@ export const ADMIN_STYLES = `
   --texture-opacity: .26;
   --texture-blend: multiply;
 }
-
-[data-theme="frost"] {
-  color-scheme: light;
-  --bg: #eef3f7;
-  --bg-accent: radial-gradient(980px 460px at 80% -12%, rgba(125, 179, 212, 0.18), transparent 64%);
-  --surface: #fafcfe;
-  --surface-subtle: #f2f7fa;
-  --surface-hover: #e5eef5;
-  --surface-topbar: rgba(238, 243, 247, 0.86);
-  --text: #1c2a38;
-  --text-secondary: #44586c;
-  --text-muted: #6e8296;
-  --border: rgba(28, 42, 56, 0.09);
-  --border-strong: rgba(28, 42, 56, 0.16);
-  --accent: #4a7c9b;
-  --accent-hover: #3a6784;
-  --accent-soft: rgba(74, 124, 155, 0.12);
-  --accent-fg: #ffffff;
-  --chip-active-bg: #1c2a38;
-  --chip-active-fg: #fafcfe;
-  --checker-a: #e6eef4;
-  --checker-b: #f4f8fb;
-  --skeleton-a: #e5edf4;
-  --skeleton-b: #d6e3ee;
-  --danger: #d1384b;
-  --danger-hover: #b1293a;
-  --danger-soft: rgba(209, 56, 75, 0.10);
-  --success: #1f7a67;
-  --success-soft: rgba(31, 122, 103, 0.12);
-  --warn: #b46914;
-  --warn-soft: rgba(180, 105, 20, 0.12);
-  --card-shadow: 0 2px 10px -3px rgba(28, 42, 56, 0.06);
-  --card-hover-shadow: 0 14px 32px -12px rgba(28, 42, 56, 0.16);
-  --title-weight: 400;
-  --texture-opacity: .12;
-}
-
+[data-theme="frost"] { --title-weight: 400; --texture-opacity: .12; }
 [data-theme="citrus"] {
-  color-scheme: light;
-  --bg: #fdf8f1;
-  --bg-accent: radial-gradient(960px 440px at 50% -15%, rgba(235, 134, 62, 0.14), transparent 64%);
-  --surface: #ffffff;
-  --surface-subtle: #fcf4ea;
-  --surface-hover: #f7eadb;
-  --surface-topbar: rgba(253, 248, 241, 0.88);
-  --text: #2e2018;
-  --text-secondary: #624a3c;
-  --text-muted: #907666;
-  --border: rgba(46, 32, 24, 0.09);
-  --border-strong: rgba(46, 32, 24, 0.16);
-  --accent: #e06d2b;
-  --accent-hover: #c5591b;
-  --accent-soft: rgba(224, 109, 43, 0.12);
-  --accent-fg: #ffffff;
-  --chip-active-bg: #e06d2b;
-  --chip-active-fg: #ffffff;
-  --checker-a: #f5ebe0;
-  --checker-b: #fcf7f0;
-  --skeleton-a: #f4e8da;
-  --skeleton-b: #ead7c3;
-  --danger: #cf3434;
-  --danger-hover: #a82424;
-  --danger-soft: rgba(207, 52, 52, 0.10);
-  --success: #2b7a4b;
-  --success-soft: rgba(43, 122, 75, 0.12);
-  --warn: #b45309;
-  --warn-soft: rgba(180, 83, 9, 0.12);
-  --card-shadow: 0 2px 10px -3px rgba(46, 32, 24, 0.06);
-  --card-hover-shadow: 0 14px 32px -12px rgba(180, 85, 32, 0.18);
   --font-display: ui-rounded, "SF Pro Rounded", "PingFang SC", "Hiragino Sans GB", sans-serif;
   --title-weight: 800;
   --texture-opacity: .15;
 }
-
-[data-theme="fir"] {
-  color-scheme: light;
-  --bg: #eef3f0;
-  --bg-accent: radial-gradient(960px 440px at 20% -12%, rgba(45, 106, 86, 0.11), transparent 64%);
-  --surface: #fafdfb;
-  --surface-subtle: #f1f6f3;
-  --surface-hover: #e4ede8;
-  --surface-topbar: rgba(238, 243, 240, 0.88);
-  --text: #182924;
-  --text-secondary: #3f5850;
-  --text-muted: #677f77;
-  --border: rgba(24, 41, 36, 0.09);
-  --border-strong: rgba(24, 41, 36, 0.16);
-  --accent: #2d6a56;
-  --accent-hover: #215242;
-  --accent-soft: rgba(45, 106, 86, 0.12);
-  --accent-fg: #ffffff;
-  --chip-active-bg: #182924;
-  --chip-active-fg: #fafdfb;
-  --checker-a: #e5eee9;
-  --checker-b: #f4f8f6;
-  --skeleton-a: #e3ece7;
-  --skeleton-b: #d4e2da;
-  --danger: #c83745;
-  --danger-hover: #a22733;
-  --danger-soft: rgba(200, 55, 69, 0.10);
-  --success: #1f7a52;
-  --success-soft: rgba(31, 122, 82, 0.12);
-  --warn: #b46914;
-  --warn-soft: rgba(180, 105, 20, 0.12);
-  --card-shadow: 0 2px 10px -3px rgba(24, 41, 36, 0.06);
-  --card-hover-shadow: 0 14px 32px -12px rgba(24, 41, 36, 0.16);
-  --texture-opacity: .16;
-}
-
+[data-theme="fir"] { --texture-opacity: .16; }
+/* 赛博: 霓虹边框, 洋红第二光源, 荧光状态色 */
 [data-theme="cyber"] {
-  color-scheme: dark;
-  --bg: #0a0b10;
   --bg-accent:
-    radial-gradient(760px 380px at 12% -10%, rgba(0, 229, 255, 0.13), transparent 60%),
+    radial-gradient(760px 380px at 12% -10%, color-mix(in oklab, var(--accent) 13%, transparent), transparent 60%),
     radial-gradient(680px 380px at 88% -8%, rgba(255, 46, 147, 0.12), transparent 60%);
-  --surface: #12141f;
-  --surface-subtle: #181b2a;
-  --surface-hover: #21253a;
-  --surface-topbar: rgba(10, 11, 16, 0.84);
-  --text: #eef2ff;
-  --text-secondary: #b7c1dc;
-  --text-muted: #7c87a6;
-  --border: rgba(0, 229, 255, 0.16);
-  --border-strong: rgba(0, 229, 255, 0.30);
-  --accent: #00e5ff;
-  --accent-hover: #38efff;
-  --accent-soft: rgba(0, 229, 255, 0.13);
-  --accent-fg: #071018;
-  --chip-active-bg: #00e5ff;
-  --chip-active-fg: #071018;
-  --checker-a: #181c2c;
-  --checker-b: #121521;
-  --skeleton-a: #181b2b;
-  --skeleton-b: #232840;
+  --border: color-mix(in oklab, var(--accent) 16%, transparent);
+  --border-strong: color-mix(in oklab, var(--accent) 30%, transparent);
   --danger: #ff3b7f;
-  --danger-hover: #e12669;
-  --danger-soft: rgba(255, 59, 127, 0.15);
   --success: #22e58b;
-  --success-soft: rgba(34, 229, 139, 0.15);
-  --warn: #ffb020;
-  --warn-soft: rgba(255, 176, 32, 0.16);
-  --card-shadow: 0 4px 16px -4px rgba(0, 0, 0, 0.45);
+  --card-shadow: 0 4px 16px -4px rgb(0 0 0 / .45);
   --card-hover-shadow: 0 14px 32px -10px rgba(0, 229, 255, 0.18), 0 0 0 1px rgba(255, 46, 147, 0.25);
   --font-display: ui-monospace, "SF Mono", Menlo, "PingFang SC", monospace;
-  --title-weight: 700;
   --title-shadow: 0 0 22px rgba(0, 229, 255, 0.45), 2px 0 rgba(255, 46, 147, 0.35);
   --texture: linear-gradient(rgba(0, 229, 255, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 229, 255, 0.05) 1px, transparent 1px);
   --texture-size: 36px 36px;
