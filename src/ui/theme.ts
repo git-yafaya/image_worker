@@ -3,7 +3,7 @@
 export const THEMES = [
   { id: 'paper', name: '纸本画册', scheme: 'light', bg: '#f5f0e6', text: '#26211d', accent: '#b85a40' },
   { id: 'frost', name: '雾凇雪下', scheme: 'light', bg: '#eef3f7', text: '#1c2a38', accent: '#4a7c9b' },
-  { id: 'citrus', name: '橙橘半夏', scheme: 'light', bg: '#fdf8f1', text: '#2e2018', accent: '#e06d2b' },
+  { id: 'citrus', name: '橙橘半夏', scheme: 'light', bg: '#faf1e4', text: '#2e2018', accent: '#d2692d' },
   { id: 'fir', name: '冷杉海盐', scheme: 'light', bg: '#eef3f0', text: '#182924', accent: '#2d6a56' },
   { id: 'cyber', name: '赛博朋克', scheme: 'dark', bg: '#0b0d18', text: '#e3e9ff', accent: '#00e5ff' },
 ];
@@ -18,7 +18,8 @@ const SEEDS = THEMES.map(
 const DERIVED = `
 :root {
   --bg-accent: radial-gradient(960px 440px at 20% -12%, color-mix(in oklab, var(--accent) 12%, transparent), transparent 64%);
-  --surface: oklch(from var(--bg) calc(l + .04) calc(c * .5) h);
+  /* 明度封顶 .99: 浅色主题的卡片保留一点底色, 不变成纯白 */
+  --surface: oklch(from var(--bg) min(l + .04, .99) calc(c * .8) h);
   --surface-subtle: color-mix(in oklab, var(--surface), var(--text) 2.5%);
   --surface-hover: color-mix(in oklab, var(--surface), var(--text) 7%);
   --surface-topbar: color-mix(in oklab, var(--bg) 86%, transparent);
