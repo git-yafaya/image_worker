@@ -22,7 +22,6 @@ const DERIVED = `
   --surface: oklch(from var(--bg) min(l + .04, .99) calc(c * .8) h);
   --surface-subtle: color-mix(in oklab, var(--surface), var(--text) 2.5%);
   --surface-hover: color-mix(in oklab, var(--surface), var(--text) 7%);
-  --surface-topbar: color-mix(in oklab, var(--bg) 86%, transparent);
   --text-secondary: color-mix(in oklab, var(--text) 72%, var(--bg));
   --text-muted: color-mix(in oklab, var(--text) 55%, var(--bg));
   --border: color-mix(in oklab, var(--text) 9%, transparent);
@@ -36,7 +35,6 @@ const DERIVED = `
   --danger: #c8333f;
   --danger-hover: color-mix(in oklab, var(--danger), var(--text) 18%);
   --danger-soft: color-mix(in oklab, var(--danger) 10%, transparent);
-  --success: #2b7a4f;
   --card-shadow: 0 2px 10px -3px rgb(0 0 0 / .07);
   --card-hover-shadow: 0 14px 30px -12px rgb(0 0 0 / .16);
 }`;

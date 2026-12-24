@@ -140,6 +140,23 @@ function extractCookie(res) {
   return setCookie.split(';')[0];
 }
 
+// 后台脚本是内联的, 从页面里取出路由函数, 检查文件夹地址能原样还原
+function checkRoutes(adminHtml) {
+  const source = ['normFolder', 'parseRoute', 'routeHash'].map((name) => {
+    const match = adminHtml.match(new RegExp(`\\n  function ${name}\\([\\s\\S]*?\\n  }\\n`));
+    assert.ok(match, `Admin page should define ${name}`);
+    return match[0];
+  });
+  const { parseRoute, routeHash } = new Function('prefs', `${source.join('')}return { parseRoute, routeHash };`)({ view: 'flat' });
+  for (const prefix of ['', '旅行/2026 春季/', 'a?time/b#c/100%/']) {
+    for (const view of ['flat', 'folders']) {
+      assert.deepEqual(parseRoute(routeHash(prefix, view)), { prefix, view });
+    }
+  }
+  assert.deepEqual(parseRoute(''), { prefix: '', view: 'flat' });
+  assert.deepEqual(parseRoute('#/%E6%97'), { prefix: '', view: 'folders' });
+}
+
 test('End-to-end Cloudflare Workers + R2 image host verification', async () => {
   const existingKey = '旅行/2026 春季/旧图 大尺寸.png';
   const largePng = generateLargePng(720, 540);
@@ -192,6 +209,7 @@ test('End-to-end Cloudflare Workers + R2 image host verification', async () => {
     assert.equal(adminPageRes.status, 200);
     assert.match(adminPageRes.headers.get('cache-control') || '', /no-store/);
     assert.equal(adminPageRes.headers.get('cdn-cache-control'), 'no-store');
+    checkRoutes(await adminPageRes.text());
 
     const unauthListRes = await fetch(`${BASE_URL}/api/admin/images`);
     assert.equal(unauthListRes.status, 401);

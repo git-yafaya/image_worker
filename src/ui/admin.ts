@@ -33,6 +33,13 @@ const PREF_GROUPS = [
   },
 ];
 
+function renderSwatches(): string {
+  return THEMES.map(
+    (t) =>
+      `<button class="swatch" type="button" data-theme-id="${t.id}" aria-pressed="false" title="${t.name}" aria-label="${t.name}" style="background:${t.accent}"></button>`
+  ).join('');
+}
+
 function renderMenu(): string {
   const groups = PREF_GROUPS.map(
     (group) => `
@@ -47,14 +54,12 @@ function renderMenu(): string {
           </div>
           <div class="menu-sep"></div>`
   ).join('');
-  const swatches = THEMES.map(
-    (t) =>
-      `<button class="swatch" type="button" role="menuitemradio" data-theme-id="${t.id}" title="${t.name}" aria-label="${t.name}" style="background:${t.accent}"></button>`
-  ).join('');
   return `${groups}
-          <div class="menu-label">主题</div>
-          <div class="swatches">${swatches}</div>
-          <div class="menu-sep"></div>
+          <div class="menu-themes" role="group" aria-label="主题">
+            <div class="menu-label">主题</div>
+            <div class="swatches">${renderSwatches()}</div>
+            <div class="menu-sep"></div>
+          </div>
           <button id="btn-change-key" class="menu-item" type="button" role="menuitem">${icon('key')}修改密钥</button>
           <button id="btn-logout" class="menu-item danger" type="button" role="menuitem">${icon('logout')}退出登录</button>`;
 }
@@ -64,7 +69,7 @@ export function renderAdminHtml(): string {
 <html lang="zh-CN" data-theme="paper">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="robots" content="noindex, nofollow" />
   <title>图床管理</title>
   <style>${ADMIN_STYLES}</style>
@@ -93,23 +98,34 @@ export function renderAdminHtml(): string {
   </section>
 
   <div id="app-view" class="hidden">
+    <aside id="sidebar" class="sidebar">
+      <div class="brand"><span class="mark">${icon('image', 15)}</span>图库</div>
+      <nav id="nav" class="nav" aria-label="图库导航">
+        <span id="nav-thumb" class="nav-thumb" aria-hidden="true"></span>
+        <button class="nav-item" type="button" data-nav="flat">${icon('grid')}<span>全部图片</span></button>
+        <button class="nav-item" type="button" data-nav="folders" data-prefix="">${icon('folder')}<span>文件夹</span></button>
+        <div id="tree" class="tree"></div>
+      </nav>
+      <button id="btn-new-folder" class="nav-item nav-new" type="button" aria-label="新建文件夹">${icon('folderPlus')}<span>新建文件夹</span></button>
+    </aside>
+
     <header class="topbar">
       <nav id="crumbs" class="crumbs" aria-label="当前位置"></nav>
       <div class="tools">
         <label class="search">${icon('search', 15)}<input id="filter-input" class="input" type="search" placeholder="筛选" aria-label="按文件名筛选已加载的图片" /></label>
-        <div id="view-seg" class="seg" role="group" aria-label="浏览方式">
+        <div id="view-seg" class="seg hidden" role="group" aria-label="浏览方式">
           <span class="seg-thumb"></span>
           <button type="button" data-view="folders" title="按文件夹浏览" aria-label="按文件夹浏览">${icon('folder', 15)}</button>
           <button type="button" data-view="flat" title="按时间浏览全部图片" aria-label="按时间浏览全部图片">${icon('grid', 15)}</button>
         </div>
         <button id="btn-select" class="btn btn-ghost btn-icon" type="button" title="多选" aria-label="多选" aria-pressed="false">${icon('select')}</button>
-        <button id="btn-new-folder" class="btn btn-ghost btn-icon" type="button" title="新建文件夹" aria-label="新建文件夹">${icon('folderPlus')}</button>
-        <button id="btn-upload" class="btn btn-primary" type="button" aria-label="上传图片">${icon('upload')}<span class="btn-label">上传</span></button>
+        <div class="themes" role="group" aria-label="主题">${renderSwatches()}</div>
         <div class="menu-wrap">
-          <button id="btn-menu" class="btn btn-ghost btn-icon" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="设置">${icon('more', 18)}</button>
+          <button id="btn-menu" class="btn btn-ghost btn-icon" type="button" aria-haspopup="menu" aria-expanded="false" title="设置" aria-label="设置">${icon('settings')}</button>
           <div id="menu" class="menu" role="menu">${renderMenu()}
           </div>
         </div>
+        <button id="btn-upload" class="btn btn-primary" type="button" aria-label="上传图片">${icon('upload')}<span class="btn-label">上传</span></button>
       </div>
     </header>
 

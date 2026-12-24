@@ -1,4 +1,4 @@
-// 管理后台的浏览器端逻辑: 目录导航, 瀑布流, 多选批量操作, 上传队列, 缩略图回填, 大图预览。
+// 管理后台的浏览器端逻辑: 路由, 侧栏文件夹树, 瀑布流, 多选批量操作, 上传队列, 缩略图回填, 大图预览。
 // 用 String.raw 原样输出, 浏览器代码里不能出现反引号和美元符加花括号。
 import { icon } from './icons';
 
@@ -34,6 +34,9 @@ export const ADMIN_SCRIPT = String.raw`
   const loginKey = $('login-key');
   const loginSubmit = $('login-submit');
   const authError = $('auth-error');
+  const navEl = $('nav');
+  const navThumb = $('nav-thumb');
+  const treeEl = $('tree');
   const crumbsEl = $('crumbs');
   const filterInput = $('filter-input');
   const viewSeg = $('view-seg');
@@ -118,6 +121,11 @@ export const ADMIN_SCRIPT = String.raw`
   }
   function folderLabel(prefix) {
     return prefix ? prefix.slice(0, -1) : ROOT_LABEL;
+  }
+  // 文件或文件夹路径经过的每一级目录: a/b/x.png 和 a/b/ 都得到 [a/, a/b/]
+  function levelsOf(path) {
+    const parts = path.split('/').slice(0, -1);
+    return parts.map((_, i) => parts.slice(0, i + 1).join('/') + '/');
   }
   function findItem(key) {
     return state.items.find((i) => i.key === key);
@@ -217,6 +225,8 @@ export const ADMIN_SCRIPT = String.raw`
     document.querySelectorAll('.modal.open').forEach((m) => m.classList.remove('open'));
     closeLightbox();
     clearSelection();
+    treeCache.clear();
+    treeReqs.clear();
     authError.textContent = message || '';
     authError.classList.toggle('hidden', !message);
     loginKey.focus();
@@ -224,7 +234,7 @@ export const ADMIN_SCRIPT = String.raw`
   function showApp() {
     authView.classList.add('hidden');
     appView.classList.remove('hidden');
-    enterPrefix(prefixFromHash());
+    enterRoute();
   }
 
   loginForm.addEventListener('submit', async (e) => {
@@ -249,26 +259,43 @@ export const ADMIN_SCRIPT = String.raw`
     loginKey.type = loginKey.type === 'password' ? 'text' : 'password';
   });
 
-  // ---------- 目录导航 (地址栏 #/a/b/ 记录当前文件夹, 支持后退) ----------
-  function prefixFromHash() {
-    const raw = location.hash.replace(/^#\/?/, '');
+  // ---------- 路由: #/a/b/ 按文件夹浏览, #/a/b/?time 按时间平铺, 空 hash 是根目录加上次的方式 ----------
+  function parseRoute(hash) {
+    const parts = hash.replace(/^#\/?/, '').split('?');
+    const view = !hash ? prefs.view : parts[1] === 'time' ? 'flat' : 'folders';
     try {
-      return normFolder(raw.split('/').map(decodeURIComponent).join('/'));
+      return { prefix: normFolder(parts[0].split('/').map(decodeURIComponent).join('/')), view };
     } catch (e) {
-      return '';
+      return { prefix: '', view }; // 地址被截断或改坏时回到根目录
     }
   }
-  function goTo(prefix) {
-    const hash = '#/' + prefix.split('/').map(encodeURIComponent).join('/');
-    if (location.hash === hash) enterPrefix(prefix);
-    else location.hash = hash;
+  function routeHash(prefix, view) {
+    return '#/' + prefix.split('/').map(encodeURIComponent).join('/') + (view === 'flat' ? '?time' : '');
+  }
+  let slideNext = false; // 只有用户点导航时选中背景才滑动, 后退和首次显示直接就位
+  function goTo(prefix, view = prefs.view) {
+    const hash = routeHash(prefix, view);
+    slideNext = true;
+    if (location.hash === hash) {
+      treeReqs.clear(); // 再点一次当前位置等于手动刷新, 树也重新取
+      enterRoute();
+    } else {
+      location.hash = hash;
+    }
   }
   window.addEventListener('hashchange', () => {
-    if (!appView.classList.contains('hidden')) enterPrefix(prefixFromHash());
+    if (!appView.classList.contains('hidden')) enterRoute();
   });
 
-  function enterPrefix(prefix) {
-    state.prefix = prefix;
+  function enterRoute() {
+    const route = parseRoute(location.hash);
+    // 空 hash 的含义会随 prefs.view 变, 先写成明确的地址, 后退时才能还原浏览方式
+    if (!location.hash) history.replaceState(null, '', routeHash(route.prefix, route.view));
+    if (prefs.view !== route.view) {
+      prefs.view = route.view;
+      savePrefs();
+    }
+    state.prefix = route.prefix;
     state.items = [];
     state.folders = [];
     state.cursor = null;
@@ -285,8 +312,13 @@ export const ADMIN_SCRIPT = String.raw`
     emptyEl.classList.add('hidden');
     window.scrollTo(0, 0);
     renderCrumbs();
+    renderViewSeg();
+    renderNav();
+    placeThumb(slideNext, true);
+    slideNext = false;
     showSkeletons();
     load(true);
+    loadTree();
   }
 
   async function load(reset) {
@@ -369,7 +401,7 @@ export const ADMIN_SCRIPT = String.raw`
       if (current) b.setAttribute('aria-current', 'page');
       crumbsEl.appendChild(b);
     };
-    add(ROOT_LABEL, '', parts.length === 0);
+    add(prefs.view === 'flat' ? '全部图片' : '文件夹', '', parts.length === 0);
     let acc = '';
     parts.forEach((part, i) => {
       acc += part + '/';
@@ -379,8 +411,134 @@ export const ADMIN_SCRIPT = String.raw`
     crumbsEl.scrollLeft = crumbsEl.scrollWidth;
   }
 
-  // 滚动后顶栏起底色
-  window.addEventListener('scroll', () => document.body.classList.toggle('raised', window.scrollY > 4), { passive: true });
+  // 让容器里的节点和 list 一致: 按 prefix 复用, 只增删有变化的, 刷新时不闪
+  function syncNodes(container, nodes, list, build) {
+    const keep = new Set(list);
+    nodes.forEach((node, prefix) => {
+      if (keep.has(prefix)) return;
+      node.remove();
+      nodes.delete(prefix);
+    });
+    let prev = null;
+    for (const prefix of list) {
+      let node = nodes.get(prefix);
+      if (!node) {
+        node = build(prefix);
+        nodes.set(prefix, node);
+      }
+      const expected = prev ? prev.nextSibling : container.firstChild;
+      if (expected !== node) container.insertBefore(node, expected);
+      prev = node;
+    }
+  }
+
+  // ---------- 侧栏: 导航项, 文件夹树, 选中背景 ----------
+  const treeItems = new Map(); // prefix -> 树节点元素
+  const treeCache = new Map(); // prefix -> 子目录列表, 刷新期间继续用旧的
+  const treeReqs = new Map(); // prefix -> 请求标记, 进行中和已完成的都在; 清掉就会重取, 旧响应也随之作废
+
+  // 只展开当前路径; 刚新建的目录不在列表里, 也要补上
+  function treeRows() {
+    const path = levelsOf(state.prefix);
+    const rows = [];
+    const walk = (parent, depth) => {
+      const next = path[depth];
+      const children = new Set((treeCache.get(parent) || []).concat(next || []));
+      Array.from(children).sort().forEach((child) => {
+        rows.push(child);
+        if (child === next) walk(child, depth + 1);
+      });
+    };
+    walk('', 0);
+    return rows;
+  }
+  function buildTreeItem(prefix) {
+    const parts = prefix.split('/');
+    const b = el('button', 'tree-item');
+    b.type = 'button';
+    b.dataset.prefix = prefix;
+    b.style.setProperty('--depth', String(parts.length - 2));
+    b.appendChild(el('span', '', parts[parts.length - 2]));
+    return b;
+  }
+  function renderNav() {
+    syncNodes(treeEl, treeItems, treeRows(), buildTreeItem);
+    const mark = (node, value) => {
+      if (value) node.setAttribute('aria-current', value);
+      else node.removeAttribute('aria-current');
+    };
+    // 在子目录里时「文件夹」标成 true (上级), 窄屏不显示树, 靠它保持选中
+    navEl.querySelectorAll('[data-nav]').forEach((b) => {
+      if (state.prefix) mark(b, b.dataset.nav === 'folders' && 'true');
+      else mark(b, b.dataset.nav === prefs.view && 'page');
+    });
+    treeItems.forEach((node, prefix) => mark(node, prefix === state.prefix && 'page'));
+  }
+
+  // 位置没变就什么都不动, 免得数据回来时打断正在进行的滑动
+  function placeThumb(slide, reveal) {
+    const page = navEl.querySelector('[aria-current="page"]');
+    const current = page && page.offsetWidth ? page : navEl.querySelector('[aria-current="true"]');
+    const shown = !!current && current.offsetWidth > 0;
+    navThumb.classList.toggle('hidden', !shown);
+    if (!shown) return;
+    const top = current.offsetTop;
+    const height = current.offsetHeight;
+    const box = { '--x': current.offsetLeft, '--y': top, '--w': current.offsetWidth, '--h': height };
+    const moved = Object.keys(box).filter((k) => navThumb.style.getPropertyValue(k) !== box[k] + 'px');
+    if (moved.length) navEl.classList.toggle('sliding', slide);
+    moved.forEach((k) => navThumb.style.setProperty(k, box[k] + 'px'));
+    if (!moved.length && !reveal) return;
+    // 不用 scrollIntoView, 它会带着整个页面一起滚
+    if (top < navEl.scrollTop) navEl.scrollTop = top;
+    else if (top + height > navEl.scrollTop + navEl.clientHeight) navEl.scrollTop = top + height - navEl.clientHeight;
+  }
+  navThumb.addEventListener('transitionend', () => navEl.classList.remove('sliding'));
+  new ResizeObserver(() => placeThumb(false, true)).observe(navEl);
+
+  function loadTree() {
+    if (appView.classList.contains('hidden')) return;
+    [''].concat(levelsOf(state.prefix)).forEach(loadTreeLevel);
+  }
+  async function loadTreeLevel(parent) {
+    if (treeReqs.has(parent)) return;
+    const req = {};
+    treeReqs.set(parent, req);
+    const params = new URLSearchParams({ limit: String(FULL_PAGE), delimiter: '/' });
+    if (parent) params.set('prefix', parent);
+    const folders = [];
+    try {
+      let hasMore = true;
+      while (hasMore) {
+        const data = await api('/api/admin/images?' + params.toString());
+        if (treeReqs.get(parent) !== req) return;
+        folders.push(...(data.folders || []));
+        hasMore = data.hasMore;
+        if (hasMore) params.set('cursor', data.cursor);
+      }
+    } catch (err) {
+      // 主列表会报同样的错, 这里保留旧的树, 去掉标记让下次进入时重试
+      if (treeReqs.get(parent) === req) treeReqs.delete(parent);
+      return;
+    }
+    treeCache.set(parent, folders);
+    renderNav();
+    placeThumb(false, false);
+  }
+  // 图片增减后调用 (state.items 已更新): 文件夹可能新增或变空时才重新取树
+  function refreshTree(added, removed) {
+    const isNew = added.some((key) => {
+      const levels = levelsOf(key);
+      return levels.some((dir, i) => !(treeCache.get(levels[i - 1] || '') || []).includes(dir));
+    });
+    const maybeEmpty = removed.some((key) => {
+      const dir = key.slice(0, key.lastIndexOf('/') + 1);
+      return dir && !state.items.some((i) => i.key.startsWith(dir));
+    });
+    if (!isNew && !maybeEmpty) return;
+    treeReqs.clear();
+    loadTree();
+  }
 
   // 文件夹画成一叠照片: 按 key 复用节点, 进入视野后再取前三张做封面
   const folderTiles = new Map();
@@ -394,24 +552,8 @@ export const ADMIN_SCRIPT = String.raw`
 
   function renderFolders() {
     const list = visibleFolders();
-    const keep = new Set(list);
-    folderTiles.forEach((tile, prefix) => {
-      if (keep.has(prefix)) return;
-      tile.remove();
-      folderTiles.delete(prefix);
-    });
     foldersEl.classList.toggle('hidden', list.length === 0);
-    let prev = null;
-    for (const prefix of list) {
-      let tile = folderTiles.get(prefix);
-      if (!tile) {
-        tile = buildFolder(prefix);
-        folderTiles.set(prefix, tile);
-      }
-      const expected = prev ? prev.nextSibling : foldersEl.firstChild;
-      if (expected !== tile) foldersEl.insertBefore(tile, expected);
-      prev = tile;
-    }
+    syncNodes(foldersEl, folderTiles, list, buildFolder);
   }
   function buildFolder(prefix) {
     const b = el('button', 'folder');
@@ -795,6 +937,7 @@ export const ADMIN_SCRIPT = String.raw`
     const gone = new Set(keys);
     state.items = state.items.filter((i) => !gone.has(i.key));
     render();
+    refreshTree([], keys);
   }
 
   // ---------- 移动 / 重命名 / 新建文件夹 (共用一个输入弹窗) ----------
@@ -868,6 +1011,7 @@ export const ADMIN_SCRIPT = String.raw`
     state.items = state.items.filter((i) => !from.has(i.key));
     moved.forEach((m) => placeItem(m.item));
     render();
+    refreshTree(moved.map((m) => m.item.key), Array.from(from));
   }
   // 新文件属于当前视图就插到最前; 落在子文件夹时补上文件夹入口
   function placeItem(item) {
@@ -913,7 +1057,7 @@ export const ADMIN_SCRIPT = String.raw`
         const folder = normFolder(value);
         if (!folder) throw new Error('请输入文件夹名称');
         if (folder.split('/').some((s) => s === '.' || s === '..')) throw new Error('名称不能是 . 或 ..');
-        goTo(state.prefix + folder);
+        goTo(state.prefix + folder, 'folders');
         toast('上传图片后文件夹才会保存');
       },
     });
@@ -1036,6 +1180,7 @@ export const ADMIN_SCRIPT = String.raw`
     if (batch.done < batch.total) return;
     const items = uploads.filter((t) => t.batch === batch && t.item).map((t) => t.item);
     const failed = batch.total - items.length;
+    refreshTree(items.map((i) => i.key), []);
     if (items.length) {
       copyText(items.map(formatLink).join('\n')).then((ok) => {
         const what = items.length > 1 ? items.length + ' 个链接' : '链接';
@@ -1127,7 +1272,7 @@ export const ADMIN_SCRIPT = String.raw`
     addFiles(files, state.prefix);
   });
 
-  // ---------- 拖拽: 拖入文件上传, 拖动卡片到文件夹或面包屑上移动 ----------
+  // ---------- 拖拽: 拖入文件上传, 拖动卡片到文件夹, 侧栏或面包屑 (带 data-prefix 的元素) 上移动 ----------
   let dragDepth = 0;
   let draggingItems = null;
   let hoverTarget = null;
@@ -1202,7 +1347,11 @@ export const ADMIN_SCRIPT = String.raw`
     endDrag();
   });
 
-  // ---------- 文件夹与面包屑点击 ----------
+  // ---------- 侧栏, 文件夹与面包屑点击 ----------
+  navEl.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-nav], [data-prefix]');
+    if (t) goTo(t.dataset.prefix || '', t.dataset.nav || 'folders');
+  });
   function onPrefixClick(e) {
     const t = e.target.closest('[data-prefix]');
     if (t) goTo(t.dataset.prefix);
@@ -1215,20 +1364,18 @@ export const ADMIN_SCRIPT = String.raw`
     render();
   });
 
+  // 根目录的浏览方式由侧栏两个 tab 切换, 开关只在子目录里显示
   function renderViewSeg() {
+    viewSeg.classList.toggle('hidden', !state.prefix);
     viewSeg.dataset.index = prefs.view === 'flat' ? '1' : '0';
     viewSeg.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === prefs.view)));
   }
   viewSeg.addEventListener('click', (e) => {
     const b = e.target.closest('[data-view]');
-    if (!b || b.dataset.view === prefs.view) return;
-    prefs.view = b.dataset.view;
-    savePrefs();
-    renderViewSeg();
-    enterPrefix(state.prefix);
+    if (b && b.dataset.view !== prefs.view) goTo(state.prefix, b.dataset.view);
   });
 
-  // ---------- 设置菜单 ----------
+  // ---------- 设置菜单与主题 ----------
   function setMenu(open) {
     menu.classList.toggle('open', open);
     btnMenu.setAttribute('aria-expanded', String(open));
@@ -1239,8 +1386,6 @@ export const ADMIN_SCRIPT = String.raw`
         b.setAttribute('aria-checked', String(prefs[group.dataset.pref] === b.dataset.value));
       });
     });
-    const theme = document.documentElement.getAttribute('data-theme');
-    menu.querySelectorAll('[data-theme-id]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.themeId === theme)));
     $('lb-copy-label').textContent = '复制' + LINK_LABELS[prefs.link];
   }
   btnMenu.addEventListener('click', () => setMenu(!menu.classList.contains('open')));
@@ -1249,19 +1394,27 @@ export const ADMIN_SCRIPT = String.raw`
   });
   menu.addEventListener('click', (e) => {
     const opt = e.target.closest('[data-value]');
-    const swatch = e.target.closest('[data-theme-id]');
-    if (opt) {
-      prefs[opt.parentElement.dataset.pref] = opt.dataset.value;
-      savePrefs();
-    } else if (swatch) {
-      document.documentElement.setAttribute('data-theme', swatch.dataset.themeId);
-      try {
-        localStorage.setItem('iw_theme', swatch.dataset.themeId);
-      } catch (err) {
-        toast('浏览器禁止保存设置，仅本次有效', 'error');
-      }
-    }
+    if (!opt) return;
+    prefs[opt.parentElement.dataset.pref] = opt.dataset.value;
+    savePrefs();
     renderMenu();
+  });
+
+  // 色块在顶栏和菜单里各有一组, 统一处理才能保持同步
+  function renderThemes() {
+    const theme = document.documentElement.getAttribute('data-theme');
+    document.querySelectorAll('[data-theme-id]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themeId === theme)));
+  }
+  document.addEventListener('click', (e) => {
+    const swatch = e.target.closest('[data-theme-id]');
+    if (!swatch) return;
+    document.documentElement.setAttribute('data-theme', swatch.dataset.themeId);
+    renderThemes();
+    try {
+      localStorage.setItem('iw_theme', swatch.dataset.themeId);
+    } catch (err) {
+      toast('浏览器禁止保存设置，仅本次有效', 'error');
+    }
   });
 
   $('btn-logout').addEventListener('click', async () => {
@@ -1488,8 +1641,8 @@ export const ADMIN_SCRIPT = String.raw`
   });
 
   // ---------- 启动 ----------
-  renderViewSeg();
   renderMenu();
+  renderThemes();
   requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('preload')));
   (async function init() {
     try {
