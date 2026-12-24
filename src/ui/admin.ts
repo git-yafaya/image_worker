@@ -36,7 +36,7 @@ const PREF_GROUPS = [
 function renderSwatches(): string {
   return THEMES.map(
     (t) =>
-      `<button class="swatch" type="button" data-theme-id="${t.id}" aria-pressed="false" title="${t.name}" aria-label="${t.name}" style="background:${t.accent}"></button>`
+      `<button class="swatch" type="button" data-theme-id="${t.id}" aria-pressed="false" title="${t.name}" aria-label="${t.name}" style="--dot:${t.accent};--base:${t.bg}"></button>`
   ).join('');
 }
 
@@ -66,7 +66,7 @@ function renderMenu(): string {
 
 export function renderAdminHtml(): string {
   return `<!doctype html>
-<html lang="zh-CN" data-theme="paper">
+<html lang="zh-CN" data-theme="${THEMES[0].id}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />

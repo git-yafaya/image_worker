@@ -14,6 +14,13 @@ ${THEME_CSS}
   --texture-opacity: .09;
   --texture-blend: multiply;
 }
+/* 素笺: 界面尽量退后, 不要光晕和底纹, 让照片当主角 */
+[data-theme="plain"] {
+  --bg-accent: none;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --title-weight: 650;
+  --texture-opacity: 0;
+}
 [data-theme="frost"] { --title-weight: 400; --texture-opacity: .05; }
 [data-theme="citrus"] {
   --font-display: ui-rounded, "SF Pro Rounded", "PingFang SC", "Hiragino Sans GB", sans-serif;
@@ -142,7 +149,7 @@ svg { flex-shrink: 0; }
 
 /* ==================== Sidebar ==================== */
 .sidebar {
-  position: fixed; top: 16px; bottom: var(--foot); left: calc(16px + env(safe-area-inset-left));
+  position: fixed; top: 16px; left: calc(16px + env(safe-area-inset-left)); max-height: calc(100dvh - 16px - var(--foot));
   display: flex; flex-direction: column; gap: 8px; width: 236px; padding: 12px;
 }
 .brand { display: flex; align-items: center; gap: 10px; padding: 4px 6px 6px; font-size: 15px; font-weight: 600; }
@@ -177,7 +184,7 @@ svg { flex-shrink: 0; }
 /* "true" 表示当前目录的上级, 只加重文字; "page" 才是滑块所在的当前项 */
 .nav-item[aria-current], .tree-item[aria-current] { color: var(--text); font-weight: 600; }
 .nav-item[aria-current="page"], .tree-item[aria-current="page"] { background: none; }
-.nav-item[aria-current="page"] svg { color: var(--accent); }
+.nav-item[aria-current="page"] svg { color: var(--accent-ink); }
 .nav-item.drop-hover, .tree-item.drop-hover { background-color: var(--accent-soft); color: var(--text); }
 .nav-new { flex-shrink: 0; }
 
@@ -208,12 +215,13 @@ svg { flex-shrink: 0; }
 .search svg { position: absolute; top: 50%; left: 10px; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
 .search .input { height: 34px; padding: 0 8px 0 32px; border-color: transparent; background: var(--veil); font-size: 13px; }
 .search .input:focus { border-color: var(--border-strong); background: var(--surface); }
-.btn-icon.active { background: var(--accent-soft); color: var(--accent); }
+.btn-icon.active { background: var(--accent-soft); color: var(--accent-ink); }
 .themes, .swatches { display: flex; }
 .themes { gap: 10px; margin: 0 9px; }
 .swatch {
-  position: relative; width: 16px; height: 16px; padding: 0; border: 0; border-radius: 50%;
-  box-shadow: 0 0 0 1px var(--border); transition: box-shadow .15s, transform .15s;
+  position: relative; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%;
+  background: linear-gradient(135deg, var(--base) 50%, var(--dot) 50%);
+  box-shadow: 0 0 0 1px var(--border-strong); transition: box-shadow .15s, transform .15s;
 }
 /* 色块小, 点击区域向外扩 */
 .swatch::after { content: ""; position: absolute; inset: -5px; }
@@ -250,7 +258,7 @@ svg { flex-shrink: 0; }
   border: 0; border-radius: 8px; background: none; font-size: 13px; text-align: left;
 }
 .menu-item:hover { background: var(--surface-hover); }
-.menu-item .tick { margin-left: auto; color: var(--accent); visibility: hidden; }
+.menu-item .tick { margin-left: auto; color: var(--accent-ink); visibility: hidden; }
 .menu-item[aria-checked="true"] .tick { visibility: visible; }
 .menu-item.danger { color: var(--danger); }
 .menu-sep { height: 1px; margin: 6px 4px; background: var(--border); }
@@ -298,7 +306,7 @@ body.dropping .main { box-shadow: inset 0 0 0 2px var(--accent); }
 .folder.drop-hover .sheet:nth-child(3) { box-shadow: 0 0 0 2px var(--accent), 0 18px 32px -14px rgba(0, 0, 0, .5); }
 
 /* 瀑布流: 1px 行高 + 行跨度, 顺序仍按从左到右 */
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); grid-auto-rows: 1px; column-gap: 16px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); grid-auto-rows: 1px; column-gap: 12px; }
 /* 月份标题横跨整行, 行跨度即高度 */
 .group-head {
   grid-column: 1 / -1; grid-row-end: span 60; display: flex; flex-wrap: wrap; align-content: flex-end; align-items: baseline;
@@ -506,7 +514,7 @@ body.selecting .tray { visibility: hidden; }
   .brand, .tree, .themes, .nav-new span { display: none; }
   .menu-themes { display: block; }
   .sidebar {
-    top: auto; right: 0; left: 0; flex-direction: row; gap: 2px; width: max-content; margin: 0 auto; padding: 5px;
+    top: auto; right: 0; bottom: var(--foot); left: 0; flex-direction: row; gap: 2px; width: max-content; margin: 0 auto; padding: 5px;
     transition: transform .28s cubic-bezier(.3, .7, .2, 1);
   }
   body.selecting .sidebar {
@@ -518,7 +526,7 @@ body.selecting .tray { visibility: hidden; }
   .nav-thumb { border-radius: 14px; }
   /* 树不显示时, 滑块落在上级「文件夹」上, 所以上级也按当前项画 */
   .nav-item[aria-current] { background: none; }
-  .nav-item[aria-current] svg { color: var(--accent); }
+  .nav-item[aria-current] svg { color: var(--accent-ink); }
   .topbar { top: 12px; margin-top: 12px; padding: 0 8px; }
   /* 触控目标不小于 40px */
   .topbar .btn, .btn-sm { min-width: 40px; height: 40px; }

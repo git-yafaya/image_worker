@@ -18,7 +18,7 @@ A personal image host and image management console on Cloudflare Workers + R2. I
 - **Bulk actions**: select multiple images to copy links, move or delete them; or drag images onto a folder (including one in the left navigation) to move them.
 - **Link formats**: URL, Markdown, HTML or BBCode.
 - **Image viewer**: shows dimensions and file size, supports rename and delete, and uses the arrow keys to switch images.
-- **Other**: 5 themes (switch them from the top bar), change the admin key online, mobile friendly.
+- **Other**: 6 themes (switch them from the top bar), change the admin key online, mobile friendly.
 
 ## Run locally
 

@@ -1,6 +1,7 @@
 // 主题配色: 每套主题只定 3 个种子色 (底色 bg, 墨色 text, 强调色 accent), 其余颜色统一推导; 后台和首页共用。
 
 export const THEMES = [
+  { id: 'plain', name: '素笺芥黄', scheme: 'light', bg: '#f3f2f0', text: '#23221f', accent: '#d1a23d' },
   { id: 'paper', name: '纸本画册', scheme: 'light', bg: '#f5f0e6', text: '#26211d', accent: '#b85a40' },
   { id: 'frost', name: '雾凇雪下', scheme: 'light', bg: '#eef3f7', text: '#1c2a38', accent: '#4a7c9b' },
   { id: 'citrus', name: '橙橘半夏', scheme: 'light', bg: '#faf1e4', text: '#2e2018', accent: '#d2692d' },
@@ -27,9 +28,11 @@ const DERIVED = `
   --border: color-mix(in oklab, var(--text) 9%, transparent);
   --border-strong: color-mix(in oklab, var(--text) 17%, transparent);
   --accent-hover: color-mix(in oklab, var(--accent), var(--text) 18%);
+  /* 强调色当小图标用时往墨色靠, 亮黄色也看得清 */
+  --accent-ink: color-mix(in oklab, var(--accent), var(--text) 35%);
   --accent-soft: color-mix(in oklab, var(--accent) 12%, transparent);
-  /* shortcut: 强调色上的文字直接用卡片色, 现有 5 套都够清楚; 加浅色强调色的主题时要改成按对比度选 */
-  --accent-fg: var(--surface);
+  /* 强调色偏亮时用深字, 偏暗时用浅字, 分界是明度 .68 */
+  --accent-fg: oklch(from var(--accent) clamp(.22, (.68 - l) * 1000, .985) .015 h);
   --skeleton-a: color-mix(in oklab, var(--bg), var(--text) 4%);
   --skeleton-b: color-mix(in oklab, var(--bg), var(--text) 9%);
   --danger: #c8333f;

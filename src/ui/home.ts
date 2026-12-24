@@ -1,9 +1,9 @@
 // 公开首页: 只显示服务状态和后台入口, 配色跟随后台选的主题。
-import { THEME_CSS } from './theme';
+import { THEME_CSS, THEMES } from './theme';
 
 export function renderHomeHtml(): string {
   return `<!doctype html>
-<html lang="zh-CN" data-theme="paper">
+<html lang="zh-CN" data-theme="${THEMES[0].id}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
