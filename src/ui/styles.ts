@@ -11,16 +11,16 @@ ${THEME_CSS}
   --title-shadow: none;
   --texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --texture-size: 180px;
-  --texture-opacity: .26;
+  --texture-opacity: .09;
   --texture-blend: multiply;
 }
-[data-theme="frost"] { --title-weight: 400; --texture-opacity: .12; }
+[data-theme="frost"] { --title-weight: 400; --texture-opacity: .05; }
 [data-theme="citrus"] {
   --font-display: ui-rounded, "SF Pro Rounded", "PingFang SC", "Hiragino Sans GB", sans-serif;
   --title-weight: 800;
-  --texture-opacity: .15;
+  --texture-opacity: .06;
 }
-[data-theme="fir"] { --texture-opacity: .16; }
+[data-theme="fir"] { --texture-opacity: .06; }
 /* 赛博: 霓虹边框, 洋红第二光源, 荧光状态色 */
 [data-theme="cyber"] {
   --bg-accent:
@@ -51,7 +51,7 @@ ${THEME_CSS}
   --glass: color-mix(in oklab, var(--surface-subtle) 80%, transparent);
   --raised: oklch(from var(--surface) min(l + .05, .99) c h);
   --veil: color-mix(in oklab, var(--text) 5%, transparent);
-  --float-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 18px 40px -16px rgb(0 0 0 / .26);
+  --float-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 12px 32px -14px rgb(0 0 0 / .16);
 }
 .sidebar, .topbar {
   z-index: 30; border: 1px solid var(--border); border-radius: 20px;
@@ -523,6 +523,8 @@ body.selecting .tray { visibility: hidden; }
   /* 触控目标不小于 40px */
   .topbar .btn, .btn-sm { min-width: 40px; height: 40px; }
   .search .input { height: 40px; }
+  .topbar .btn, .search .input, .seg { border-radius: 12px; }
+  .seg-thumb { border-radius: 9px; }
   .crumb, .menu-item { min-height: 40px; }
   .seg { padding: 0; }
   .seg button { width: 40px; height: 40px; }
@@ -535,7 +537,8 @@ body.selecting .tray { visibility: hidden; }
   /* 拆开 .tools: 第一行放标题和按钮, 第二行放筛选框和浏览方式 */
   .topbar { flex-wrap: wrap; gap: 4px; padding: 8px; }
   .tools { display: contents; }
-  .crumbs { flex-basis: calc(100% - 140px); }
+  /* 路径太长会滚到末尾, 左边淡出, 不把字切掉一半; 没滚动时只盖住按钮的内边距 */
+  .crumbs { flex-basis: calc(100% - 140px); mask-image: linear-gradient(90deg, transparent, #000 8px); -webkit-mask-image: linear-gradient(90deg, transparent, #000 8px); }
   .tools > .search { order: 1; flex: 1 0 50%; }
   .seg { order: 1; }
   .folders { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 16px 8px; margin-bottom: 24px; }
